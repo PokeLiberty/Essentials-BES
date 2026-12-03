@@ -4149,6 +4149,7 @@ def pbCompileAllData(mustcompile)
     pbCompileShadowMoves  # Depends on PBSpecies, PBMoves
     yield(_INTL("Compilando animaciones"))
     pbCompileAnimations
+    pbCompileAnimationsV22
     yield(_INTL("Compilando mensajes"))
     pbSetTextMessages
     MessageTypes.saveMessages

@@ -46,6 +46,7 @@ def mainFunctionDebug #:nodoc:
       setPriorityClass.call(getCurrentProcess.call(),32768) # "Above normal" priority class
     end
     $data_animations    = pbLoadRxData("Data/Animations")
+    pbLoadAnimationsV22 if defined?(pbLoadAnimationsV22)
     $data_tilesets      = pbLoadRxData("Data/Tilesets")
     $data_common_events = pbLoadRxData("Data/CommonEvents")
     $data_system        = pbLoadRxData("Data/System")
