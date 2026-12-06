@@ -23,7 +23,7 @@ module AnimV22Compat
 
   # Tiempo en segundos según los frames del juego (no depende de la velocidad real).
   # Graphics.frame_count avanza con cada Graphics.update; frame_rate son frames por segundo.
-  # frames del juego a 40 fps base. Si el acelerado genera mas frames por segundo,
+  # Spanish: frames del juego a 40 fps base. Si el acelerado genera mas frames por segundo,
   # la animacion avanza mas deprisa (no depende de Graphics.frame_rate).
   BASE_FPS = 40.0
 
@@ -39,6 +39,7 @@ module AnimV22Compat
     key = name.to_s
     return if @seen[key]
     @seen[key] = true
+    return unless $DEBUG
     begin
       File.open("Data/animations_battle_error.txt", "ab") do |f|
         f.write("#{Time.now} propiedad no soportada: #{key} (#{error.message})\r\n")
@@ -56,10 +57,10 @@ end
 
 module AnimV22Battle
 
-  # Suma el color de la animacion (ponderado por su alfa) sobre el base, como un destello.
+  # Spanish: suma el color de la animacion (ponderado por su alfa) sobre el base, como un destello.
   # El alfa resultante es el mayor de los dos, para que el tinte base no desaparezca.
   def self.blend_over(base, anim)
-    # Sin tinte base (alfa 0) se usa el color de la animacion tal cual; si no,
+    # Spanish: sin tinte base (alfa 0) se usa el color de la animacion tal cual; si no,
     # la mezcla diluiria colores de alfa bajo (p. ej. Aqua Ring) hasta hacerlos invisibles.
     return Color.new(anim.red, anim.green, anim.blue, anim.alpha) if base.alpha <= 0
     a = anim.alpha / 255.0
@@ -69,7 +70,7 @@ module AnimV22Battle
     return Color.new(r.round, g.round, b.round, [base.alpha, anim.alpha].max)
   end
 
-  # Color base (Terastal/Dinamax) de cada battler durante una animacion.
+  # Spanish: color base (Terastal/Dinamax) de cada battler durante una animacion.
   @base_colors = {}
 
   def self.set_base_color(sprite)
@@ -86,17 +87,108 @@ module AnimV22Battle
     @base_colors = {}
   end
 
-  # Sprite real de cada battler, usado como foco de la animacion.
+  # Spanish: centro visible de un sprite de battler en coordenadas de pantalla.
+  def self.focus_point(sp)
+    b = visible_bounds(sp.bitmap)
+    if b
+      return [sp.x + ((b[:cx] - sp.ox) * sp.zoom_x).round, sp.y + ((b[:cy] - sp.oy) * sp.zoom_y).round]
+    end
+    return [sp.x - sp.ox + sp.bitmap.width / 2, sp.y - sp.oy + sp.bitmap.height / 2]
+  end
+
+  # Spanish: limites del contenido visible del primer frame (cuadrado, como en BES).
+  @bounds = {}
+
+  def self.visible_bounds(bitmap)
+    return nil if !bitmap || bitmap.disposed?
+    key = bitmap.object_id
+    return @bounds[key] if @bounds[key]
+    w = bitmap.width
+    h = bitmap.height
+    fw = (w < h) ? w : h
+    top = nil
+    y = 0
+    while y < h && top.nil?
+      x = 0
+      while x < fw && top.nil?
+        top = y if bitmap.get_pixel(x, y).alpha > 0
+        x += 1
+      end
+      y += 1
+    end
+    return nil if top.nil?
+    bottom = nil
+    y = h - 1
+    while y >= top && bottom.nil?
+      x = 0
+      while x < fw && bottom.nil?
+        bottom = y if bitmap.get_pixel(x, y).alpha > 0
+        x += 1
+      end
+      y -= 1
+    end
+    left = nil
+    x = 0
+    while x < fw && left.nil?
+      y = top
+      while y <= bottom && left.nil?
+        left = x if bitmap.get_pixel(x, y).alpha > 0
+        y += 1
+      end
+      x += 1
+    end
+    right = nil
+    x = fw - 1
+    while x >= left && right.nil?
+      y = top
+      while y <= bottom && right.nil?
+        right = x if bitmap.get_pixel(x, y).alpha > 0
+        y += 1
+      end
+      x -= 1
+    end
+    @bounds[key] = { :top => top, :bottom => bottom, :left => left, :right => right,
+                     :cx => (left + right + 1) / 2.0, :cy => (top + bottom + 1) / 2.0 }
+    return @bounds[key]
+  end
+
+  # Spanish: compensa el cambio de zoom_y para que los pies (fila inferior) no se muevan.
+  def self.hold_feet(sprite, state)
+    return if !sprite || !state || !sprite.respond_to?(:zoom_y)
+    dz = sprite.zoom_y - state[:zoom_y]
+    return if dz == 0
+    sprite.y = sprite.y - (state[:bottom] - sprite.oy) * dz
+    state[:zoom_y] = sprite.zoom_y
+  end
+
+  # Spanish: sprite real de cada battler, usado como foco de la animacion.
+  # Spanish: el foco se congela al empezar la animacion (no se recalcula con la posicion en vivo,
+  # que la propia animacion mueve: eso provocaba un desplazamiento acumulado).
   def self.set_focus_sprite(index, sprite)
-    @focus_sprites ||= {}
-    @focus_sprites[index] = sprite
+    @focus_points ||= {}
+    @focus_points[index] = focus_point(sprite) if sprite && sprite.bitmap
   end
 
   def self.clear_focus_sprites
-    @focus_sprites = {}
+    @focus_points = {}
   end
 
-  # Superpone el color de la animacion (con su alfa) sobre el base; el alfa base se mantiene.
+  # Spanish: mueve el origen del sprite a los pies (centro horizontal, fila inferior) conservando
+  # su posicion en pantalla. Asi el zoom, en X e Y, se ancla en los pies.
+  def self.anchor_to_feet(sprite)
+    return if !sprite || !sprite.bitmap || !sprite.respond_to?(:ox=)
+    b = visible_bounds(sprite.bitmap)
+    return if !b
+    nox = b[:cx].round
+    noy = b[:bottom]
+    sign = (sprite.respond_to?(:mirror) && sprite.mirror) ? -1 : 1
+    sprite.x = sprite.x + sign * (nox - sprite.ox) * sprite.zoom_x
+    sprite.y = sprite.y + (noy - sprite.oy) * sprite.zoom_y
+    sprite.ox = nox
+    sprite.oy = noy
+  end
+
+  # Spanish: superpone el color de la animacion (con su alfa) sobre el base; el alfa base se mantiene.
   # Propiedades de un sprite de battler que el reproductor puede cambiar.
   STATE_PROPS = [:x, :y, :z, :ox, :oy, :zoom_x, :zoom_y, :angle, :opacity,
                  :tone, :color, :mirror, :blend_type, :visible, :src_rect]
@@ -131,7 +223,7 @@ module AnimV22Battle
     end
   end
 
-  # Texto del color de un sprite, para el registro de diagnostico.
+  # Spanish: texto del color de un sprite, para el registro de diagnostico.
   def self.color_text(color)
     return "nil" if color.nil?
     return "#{color.red},#{color.green},#{color.blue},#{color.alpha}"
@@ -156,11 +248,9 @@ module AnimV22Battle
 
   # Copia de v22 (Battle::Visuals.pbBattlerPosition), con las constantes de arriba.
   def self.pbBattlerPosition(index, sideSize = 1)
-    # si hay sprite real del battler, centrar la animacion en el (como hace BES).
-    sp = (@focus_sprites || {})[index]
-    if sp && sp.bitmap
-      return [sp.x + sp.bitmap.width / 2, sp.y + sp.bitmap.height / 2]
-    end
+    # Spanish: si hay sprite real del battler, centrar la animacion en el (como hace BES).
+    pt = (@focus_points || {})[index]
+    return pt if pt
     # Start at the centre of the base for the appropriate side
     if (index & 1) == 0
       ret = [PLAYER_BASE_X, PLAYER_BASE_Y]
@@ -466,15 +556,11 @@ class AnimationPlayer
   def initialize_battler_coordinates
     @user_coords = nil
     if @user
-      sprite = @sprites["pokemon#{@user.index}"]
-      @user_coords = [sprite.x - sprite.ox + (sprite.bitmap.width / 2),
-                      sprite.y - sprite.oy + (sprite.bitmap.height / 2)]
+      @user_coords = AnimV22Battle.focus_point(@sprites["pokemon#{@user.index}"])
     end
     @target_coords = []
     (@targets || []).each do |target|
-      sprite = @sprites["pokemon#{target.index}"]
-      @target_coords[target.index] = [sprite.x - sprite.ox + (sprite.bitmap.width / 2),
-                                      sprite.y - sprite.oy + (sprite.bitmap.height / 2)]
+      @target_coords[target.index] = AnimV22Battle.focus_point(@sprites["pokemon#{target.index}"])
     end
   end
 
@@ -580,6 +666,8 @@ class AnimationPlayer
 
   def create_particle_sprite(particle, target_idx = -1)
     particle_sprite = AnimationPlayer::ParticleSprite.new(particle[:name])
+    particle_sprite.owner_index = index_of_particle_focus(particle, target_idx)
+    particle_sprite.focus_kind = particle[:focus]
     @particle_sprites.push(particle_sprite)
     create_particle_sprite_assign_sprite(particle_sprite, particle, target_idx)
     create_particle_sprite_set_coordinates(particle_sprite, particle, target_idx)
@@ -679,6 +767,13 @@ class AnimationPlayer
     particle_sprite.focus_xy = focus_xy
     particle_sprite.offset_xy = offset_xy
     particle_sprite.focus_z = focus_z
+    # Spanish: el battler ya está anclado a los pies; se mueve desde su posición real,
+    # no desde el centro visual (focus_point), que tiene un desfase respecto al origen.
+    if particle_sprite.is_battler_sprite? && particle_sprite.sprite
+      bs = particle_sprite.sprite[0]
+      particle_sprite.focus_xy = nil
+      particle_sprite.offset_xy = [bs.x, bs.y]
+    end
   end
 
   # Set whether properties should be modified if the particle's target is on the
@@ -854,7 +949,9 @@ class AnimationPlayer::ParticleSprite
   attr_accessor :slowdown
   attr_reader   :values
   attr_accessor :forceInvisibility
-  # true si el bitmap pertenece al battler (copias residuales): no se libera.
+  # Spanish: indice del battler al que pertenece la particula (para tomar su z).
+  attr_accessor :owner_index, :focus_kind
+  # Spanish: true si el bitmap pertenece al battler (copias residuales): no se libera.
   attr_accessor :shares_bitmap
   # Used by particles from emitter
   attr_reader   :emitter_params
@@ -1244,7 +1341,7 @@ class AnimationPlayer::ParticleSprite
           @sprite[1].opacity = @sprite[0].opacity + (value * (@emitter_params[:opacity_multiplier] || 1))
         end
       when :color
-        # el valor por defecto ("00000000") no debe quitar el tinte de Teras/Dyna del battler.
+        # Spanish: el valor por defecto ("00000000") no debe quitar el tinte de Teras/Dyna del battler.
         base = is_battler_sprite? ? AnimV22Battle.base_color_for(@sprite[0]) : nil
         if base
           @sprite[0].color = AnimV22Battle.blend_over(base, AnimV22Color.from_rgb(value))
@@ -1507,6 +1604,8 @@ class AnimationPlayer::Emitter
   # @next_emission is the time the sprite is being emitted.
   def create_particle_sprite(target_idx = -1)
     particle_sprite = AnimationPlayer::ParticleSprite.new(self.name)
+    particle_sprite.owner_index = index_of_particle_focus(target_idx)
+    particle_sprite.focus_kind = @particle[:focus]
     particle_sprite.slowdown = @slowdown
     particle_sprite.emitter_params[:type] = @particle[:emitter_type]
     particle_sprite.emitter_params[:start_time] = @next_emission
@@ -1840,7 +1939,7 @@ end
 # Methods used by both AnimationPlayer and AnimationEditor::Canvas.
 #===============================================================================
 module AnimationPlayer::Helper
-  # las copias USER/TARGET (imagenes residuales) usan el bitmap y la apariencia
+  # Spanish: las copias USER/TARGET (imagenes residuales) usan el bitmap y la apariencia
   # reales del battler (escala, zoom, espejo, recorte), no el archivo sin escalar.
   def self.copy_battler_look(dst, src)
     return if !dst || !src || !src.bitmap
@@ -2204,165 +2303,5 @@ module AnimationPlayer::Helper
       return ret.round
     end
     raise _INTL("Unknown interpolation method {1}.", interpolation)
-  end
-end
-
-#===============================================================================
-#
-#===============================================================================
-class AnimationPlayer
-  UPDATE_ANIMATION_SCRIPTS = AnimV22Hash.new   # Called each frame while playing
-  END_ANIMATION_SCRIPTS    = AnimV22Hash.new   # Called when animation ends
-end
-
-#===============================================================================
-# These are scripts run by AnimationPlayer at the end of each update loop while
-# an animation is playing. The animation needs to have the name of the script
-# written in its "Scripts" property, which is a comma-separated set of script
-# names.
-#
-# Note that player.total_duration is the actual duration multiplied by
-# player.slowdown (1=normal speed, 2=half speed, etc.), and is the duration in
-# real time rather than as the animation is defined. Slowdown is only a factor
-# when playing animations in the Animation Editor. "time" is as the animation is
-# defined (e.g. for an animation lasting 30 frames at 20 FPS, "time" will always
-# go from 0.0 to 1.5 no matter the slowdown factor).
-#===============================================================================
-
-# Makes the background graphics grayscale during the animation.
-AnimationPlayer::UPDATE_ANIMATION_SCRIPTS.add("darkpulse") do |player, time|
-  ["battlebg", "playerbase", "foebase"].each do |sprite|
-    next if !player.sprites[sprite]
-    player.sprites[sprite].tone.set(0, 0, 0, 255)   # Grayscale
-  end
-end
-AnimationPlayer::END_ANIMATION_SCRIPTS.add("darkpulse") do |player|
-  ["battlebg", "playerbase", "foebase"].each do |sprite|
-    next if !player.sprites[sprite]
-    player.sprites[sprite].tone.set(0, 0, 0, 0)   # Back to normal
-  end
-end
-
-#===============================================================================
-
-# Make each ParticleSprite spawned by an emitter a random color.
-AnimationPlayer::UPDATE_ANIMATION_SCRIPTS.add("protect") do |player, time|
-  colors = [
-    [0, 0, 0, 0],          # White
-    [32, 168, 248, 160],   # Blue
-    [32, 248, 168, 160]    # Green
-  ]
-  player.emitters.each do |emitter|
-    emitter.particle_sprites.each do |emit_particle|
-      next if emit_particle.emitter_params[:color_set]
-      emit_particle.sprite[0].color.set(*colors.sample)
-      emit_particle.emitter_params[:color_set] = true
-    end
-  end
-end
-
-#===============================================================================
-
-# Make ParticleSprites spawned by emitters called "Feather echo emitter #"
-# inherit their original angle from the ParticleSprite called "Feather #".
-# NOTE: This can't use the "SetEmitAngleOffset" property because "Feather #"
-#       begins with a random angle that can't be referenced except by this code.
-# NOTE: Setting emit_particle's angle directly is fine because it doesn't change
-#       its angle after being emitted.
-AnimationPlayer::UPDATE_ANIMATION_SCRIPTS.add("roost") do |player, time|
-  player.emitters.each do |emitter|
-    emitter.particle_sprites.each do |emit_particle|
-      next if emit_particle.emitter_params[:angle_set]
-      next if !emit_particle.name[/Feather echo emitter (\d)/]
-      number = $~[1]
-      player.particle_sprites.each do |particle|
-        next if particle.name != "Feather " + number
-        emit_particle.sprite[0].angle = particle.sprite[0].angle
-        emit_particle.emitter_params[:angle_set] = true
-      end
-    end
-  end
-end
-
-#===============================================================================
-
-# Sets the Substitute doll's x coordinate to be the default x coordinate of the
-# position the user is in, rather than the user's x coordinate (which can vary
-# depending on the user's sprite metrics).
-AnimationPlayer::UPDATE_ANIMATION_SCRIPTS.add("substitute") do |player, time|
-  player.particle_sprites.each do |particle|
-    next if !particle.name[/Substitute/]
-    side_size = 1
-    if player.visuals.is_a?(PokeBattle_Scene)
-      side_size = player.visuals.battle.pbSideSize(player.user.index)
-    elsif (defined?(AnimationEditor::Canvas) && player.visuals.is_a?(AnimationEditor::Canvas))
-      side_size = player.visuals.side_size(player.user.index)
-    end
-    particle.sprite[0].x = AnimV22Battle.pbBattlerPosition(player.user.index, side_size)[0]
-  end
-end
-
-#===============================================================================
-
-# Make ParticleSprites spawned by emitters called "Star trail emitter #" inherit
-# their original color from the ParticleSprite called "Launched star #".
-# Make ParticleSprites spawned by emitters called "Hit sparks emitter #" inherit
-# their original color from the ParticleSprite called "Hit circle #".
-# NOTE: Setting emit_particle's color directly is fine because it doesn't change
-#       its color after being emitted.
-AnimationPlayer::UPDATE_ANIMATION_SCRIPTS.add("swift") do |player, time|
-  player.emitters.each do |emitter|
-    emitter.particle_sprites.each do |emit_particle|
-      next if emit_particle.emitter_params[:color_set]
-      if emit_particle.name[/Star trail emitter (\d)/]
-        number = $~[1]
-        player.particle_sprites.each do |particle|
-          next if particle.name != "Launched star " + number
-          emit_particle.sprite[0].color = particle.sprite[0].color
-          emit_particle.emitter_params[:color_set] = true
-        end
-      elsif emit_particle.name[/Hit sparks emitter (\d)/]
-        number = $~[1]
-        player.particle_sprites.each do |particle|
-          next if particle.name != "Hit circle " + number
-          emit_particle.sprite[0].color = particle.sprite[0].color
-          emit_particle.emitter_params[:color_set] = true
-        end
-      end
-    end
-  end
-end
-
-#===============================================================================
-
-# Makes all battlers on the side opposite to the user glow purple temporarily.
-# The coloring starts at start_time, fades in, remains colored briefly then
-# fades away.
-AnimationPlayer::UPDATE_ANIMATION_SCRIPTS.add("toxicspikes") do |player, time|
-  next if !player.user   # Just in case; there should be a user
-  start_time = 34 / 20.0
-  next if time < start_time
-  fade_time = 7 / 20.0
-  linger_time = 1 / 20.0   # Time spent fully colored purple
-  mod_time = time - start_time
-  side = player.user.idxOwnSide
-  # Calculate the color
-  if mod_time < fade_time + linger_time   # Fading in
-    poison_color = Color.new(168, 0, 248, lerp(0, 160, fade_time, mod_time))
-  else   # Fading out
-    poison_color = Color.new(168, 0, 248, lerp(160, 0, fade_time, mod_time - fade_time - linger_time))
-  end
-  # Apply the color to all battlers on the other side
-  player.visuals.sprites.each_pair do |id, sprite|
-    next if !sprite.is_a?(PokemonBattlerSprite) || (sprite.index & 1) == side
-    sprite.color.set(poison_color.red, poison_color.green, poison_color.blue, poison_color.alpha)
-  end
-end
-AnimationPlayer::END_ANIMATION_SCRIPTS.add("toxicspikes") do |player|
-  next if !player.user   # Just in case; there should be a user
-  side = player.user.idxOwnSide
-  player.visuals.sprites.each_pair do |id, sprite|
-    next if !sprite.is_a?(PokemonBattlerSprite) || (sprite.index & 1) == side
-    sprite.color.set(0, 0, 0, 0)   # Back to normal
   end
 end

@@ -11,7 +11,8 @@ module AnimV22Config
   # así que el battler no debe subir de ahí.
   BATTLER_MAX_Z = 39
 
-  # ventanas que se ocultan durante la animacion. Vacia: el limite de profundidad basta.
+
+  # Spanish: ventanas que se ocultan durante la animacion. Vacia: el limite de profundidad basta.
   HIDE_WINDOWS = []
 end
 
@@ -75,18 +76,68 @@ module AnimV22Battle
     sprite.z = AnimV22Config::BATTLER_MAX_Z if sprite.z > AnimV22Config::BATTLER_MAX_Z
   end
 
+  # Holder reutilizable para calcular la z de v22 sin crear clases en cada frame.
+  ZHolder = Struct.new(:z)
+
+  # Calcula la z en unidades v22 usando la misma función que el reproductor.
+  # Para foco en par (p. ej. UserAndTarget), apply_z_focus_to_sprite interpola
+  # la z entre el usuario y el objetivo según el valor de la partícula.
+  def self.v22_z_for(ps, uidx, owner_idx, priority)
+    focus = AnimationPlayer::Helper.get_z_focus({ :focus => ps.focus_kind }, uidx, owner_idx)
+    holder = ZHolder.new(0)
+    AnimationPlayer::Helper.apply_z_focus_to_sprite(holder, priority, focus)
+    return holder.z
+  end
+
+  # Pasos de BES a partir de la diferencia en unidades v22 (100 unidades = 1 paso).
+  # Redondear hacia el más cercano convierte Z -1 (p. ej. Circle, detrás del usuario)
+  # en 0 pasos, es decir, el mismo z que el battler; y al crearse después, se dibuja encima.
+  # Por eso cualquier diferencia no nula da como mínimo 1 paso en su dirección.
+  def self.z_steps(diff)
+    return 0 if diff == 0
+    return (diff > 0) ? (diff / 100.0).ceil : (diff / 100.0).floor
+  end
+
   # Limita la profundidad de las partículas, como la del battler (la interfaz va por encima).
-  def self.cap_particles(player)
+  # Spanish: z de cada particula con la formula de v22 (get_z_focus + Priority). La diferencia
+  # respecto al battler dueño se traduce a pasos de BES (100 unidades de v22 = 1 paso).
+  def self.place_particles(player, scene, user)
     return if !player
     lists = [player.instance_variable_get(:@particle_sprites) || []]
     (player.instance_variable_get(:@emitters) || []).each do |em|
       lists.push(em.instance_variable_get(:@particle_sprites) || [])
     end
+    uidx = user ? user.index : nil
     lists.each do |list|
       list.each do |ps|
-        ([ps.sprite].flatten + (ps.tiled_sprites || [])).each { |s| cap_z(s) }
+        owner_idx = (ps.owner_index && ps.owner_index >= 0) ? ps.owner_index : uidx
+        owner = owner_idx ? scene.sprites["pokemon#{owner_idx}"] : nil
+        next if !owner || !owner.respond_to?(:z)
+        owner_focus = (owner_idx == uidx) ? :user : :target
+        v22_owner = AnimationPlayer::Helper.get_z_focus({ :focus => owner_focus }, uidx, owner_idx)
+        # Same terms as v22 'when :z': Z keyframe + movement offset + property offset + emitter offset.
+        priority = 0
+        vals = ps.respond_to?(:values) ? ps.values : nil
+        priority += vals[:z] if vals && vals[:z].is_a?(Numeric)
+        priority += vals[:auto_movement_z] if vals && vals[:auto_movement_z].is_a?(Numeric)
+        offs = ps.respond_to?(:property_offsets) ? ps.property_offsets : nil
+        priority += offs[:z] if offs && offs[:z].is_a?(Numeric)
+        emp = ps.respond_to?(:emitter_params) ? ps.emitter_params : nil
+        priority += emp[:z] if emp && emp[:z].is_a?(Numeric)
+        priority = -priority if ps.foe_invert_z
+        v22_z = v22_z_for(ps, uidx, owner_idx, priority)
+        steps = z_steps(v22_z - v22_owner)
+        ([ps.sprite].flatten + (ps.tiled_sprites || [])).each do |s|
+          s.z = owner.z + steps if s && s.respond_to?(:z=)
+        end
       end
     end
+  end
+
+  # Keeps a battler at the z it had before the animation.
+  def self.hold_z(sprite, state)
+    return if !sprite || !state || !state[:z] || !sprite.respond_to?(:z=)
+    sprite.z = state[:z]
   end
 
   # Reproduce la animación v22 del movimiento. Devuelve true si se reprodujo.
@@ -103,7 +154,7 @@ module AnimV22Battle
     "HeavyRain"         => "Rain",
     "CriticalHitRateUp" => "StatUp",
     "Toxic"             => "Poison",
-    "Shiny"             => "Shiny",
+    "SuperShiny"        => "Shiny",
     "Clamp"             => "Bind",
     "FireSpin"          => "Bind",
     "Infestation"       => "Bind",
@@ -145,11 +196,14 @@ module AnimV22Battle
 
     targets = target ? [target] : nil
     saved = {}
+    pos_before = {}
     [user, target].each do |b|
       next if !b
       sprite = scene.sprites["pokemon#{b.index}"]
       saved[b.index] = AnimV22Battle.snapshot(sprite)
+      pos_before[b.index] = [sprite.x, sprite.y, sprite.ox, sprite.oy] if sprite
       AnimV22Battle.set_base_color(sprite)
+      AnimV22Battle.anchor_to_feet(sprite)
       AnimV22Battle.set_focus_sprite(b.index, sprite)
     end
     databoxes = anim.hides_data_boxes
@@ -168,14 +222,14 @@ module AnimV22Battle
       player.set_up
       player.start
       player.update
-      AnimV22Battle.cap_particles(player)
-      saved.keys.each { |i| AnimV22Battle.cap_z(scene.sprites["pokemon#{i}"]) }
+      AnimV22Battle.place_particles(player, scene, user)
+      saved.keys.each { |i| AnimV22Battle.hold_z(scene.sprites["pokemon#{i}"], saved[i]) }
       AnimV22Mask.update(scene.viewport)
       loop do
         scene.pbGraphicsUpdate
         player.update
-        AnimV22Battle.cap_particles(player)
-        saved.keys.each { |i| AnimV22Battle.cap_z(scene.sprites["pokemon#{i}"]) }
+        AnimV22Battle.place_particles(player, scene, user)
+        saved.keys.each { |i| AnimV22Battle.hold_z(scene.sprites["pokemon#{i}"], saved[i]) }
         AnimV22Mask.update(scene.viewport)
         break if player.can_continue_battle?
       end
@@ -199,6 +253,15 @@ module AnimV22Battle
       AnimV22Battle.restore(s, state)
       after = AnimV22Battle.color_text(s ? s.color : nil)
       AnimV22Battle.log_battle(anim.move, "color battler #{index}: antes #{before}, guardado #{AnimV22Battle.color_text(state[:color])}, despues #{after}", nil)
+    end
+    # Diagnostico: avisa si el battler no ha vuelto exactamente a su posicion inicial.
+    pos_before.each_pair do |index, pb|
+      sp = scene.sprites["pokemon#{index}"]
+      next if !sp
+      pa = [sp.x, sp.y, sp.ox, sp.oy]
+      if pa != pb
+        AnimV22Battle.log_battle(anim.move, "DESPLAZAMIENTO battler #{index}: antes #{pb.inspect} despues #{pa.inspect}", nil)
+      end
     end
     AnimV22Battle.clear_base_colors
     AnimV22Battle.clear_focus_sprites
@@ -251,12 +314,11 @@ end
 
 # Emulation of v22 mask properties (MaskGraphic, MaskX/Y, MaskOpacity, MaskZoom)
 # for mkxp-z builds that lack the pattern_* properties.
+# Spanish: :clip compone solo los pixeles opacos del battler (preciso, mas lento);
+# :rect dibuja la mascara en mosaico con blt (rapido, sin recorte a la silueta).
 module AnimV22Mask
   ENABLED = true
   # :clip = recorte a la silueta con blt (rapido); :rect = mosaico sin recorte.
-  # :clip compone solo los pixeles opacos del battler (preciso, mas lento);
-  # :rect dibuja la mascara en mosaico con blt (rapido, sin recorte a la silueta).
-
   MODE = :clip
 
   KEYS = {
@@ -384,7 +446,7 @@ module AnimV22Mask
       o.zoom_y = sprite.zoom_y
       o.opacity = (props[:opacity] || 255)
       o.visible = sprite.visible
-      o.z = [sprite.z + 1, AnimV22Config::BATTLER_MAX_Z].min
+      o.z = sprite.z + 1
     end
   end
 
