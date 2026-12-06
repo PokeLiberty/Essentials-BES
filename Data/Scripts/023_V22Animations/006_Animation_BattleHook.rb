@@ -83,7 +83,10 @@ module AnimV22Battle
   # Para foco en par (p. ej. UserAndTarget), apply_z_focus_to_sprite interpola
   # la z entre el usuario y el objetivo según el valor de la partícula.
   def self.v22_z_for(ps, uidx, owner_idx, priority)
-    focus = AnimationPlayer::Helper.get_z_focus({ :focus => ps.focus_kind }, uidx, owner_idx)
+    # Para focos en par (UserAndTarget) hace falta el índice del objetivo real;
+    # owner_idx es el del usuario y dejaría ambos extremos iguales.
+    tidx = (ps.target_index && ps.target_index >= 0) ? ps.target_index : owner_idx
+    focus = AnimationPlayer::Helper.get_z_focus({ :focus => ps.focus_kind }, uidx, tidx)
     holder = ZHolder.new(0)
     AnimationPlayer::Helper.apply_z_focus_to_sprite(holder, priority, focus)
     return holder.z
@@ -244,7 +247,7 @@ module AnimV22Battle
     # Diagnostico: color del battler del usuario antes y despues de restaurar.
     if anim && (sp = scene.sprites["pokemon#{user.index}"] rescue nil) && sp.respond_to?(:color)
       c = sp.color
-      log_battle(anim.move, "color antes de restaurar #{c.red},#{c.green},#{c.blue},#{c.alpha}", nil) if c
+      #log_battle(anim.move, "color antes de restaurar #{c.red},#{c.green},#{c.blue},#{c.alpha}", nil) if c
     end
     # Restaurar el estado de cada battler (posición, z, zoom, color...), también tras un error
     saved.each_pair do |index, state|
@@ -252,7 +255,7 @@ module AnimV22Battle
       before = AnimV22Battle.color_text(s ? s.color : nil)
       AnimV22Battle.restore(s, state)
       after = AnimV22Battle.color_text(s ? s.color : nil)
-      AnimV22Battle.log_battle(anim.move, "color battler #{index}: antes #{before}, guardado #{AnimV22Battle.color_text(state[:color])}, despues #{after}", nil)
+      #AnimV22Battle.log_battle(anim.move, "color battler #{index}: antes #{before}, guardado #{AnimV22Battle.color_text(state[:color])}, despues #{after}", nil)
     end
     # Diagnostico: avisa si el battler no ha vuelto exactamente a su posicion inicial.
     pos_before.each_pair do |index, pb|
@@ -260,14 +263,14 @@ module AnimV22Battle
       next if !sp
       pa = [sp.x, sp.y, sp.ox, sp.oy]
       if pa != pb
-        AnimV22Battle.log_battle(anim.move, "DESPLAZAMIENTO battler #{index}: antes #{pb.inspect} despues #{pa.inspect}", nil)
+        #AnimV22Battle.log_battle(anim.move, "DESPLAZAMIENTO battler #{index}: antes #{pb.inspect} despues #{pa.inspect}", nil)
       end
     end
     AnimV22Battle.clear_base_colors
     AnimV22Battle.clear_focus_sprites
     if user && (sp = scene.sprites["pokemon#{user.index}"] rescue nil) && sp.respond_to?(:color) && sp.color
       c = sp.color
-      log_battle(anim.move, "color tras restaurar #{c.red},#{c.green},#{c.blue},#{c.alpha}", nil)
+      #log_battle(anim.move, "color tras restaurar #{c.red},#{c.green},#{c.blue},#{c.alpha}", nil)
     end
     hidden.each { |w| w.visible = true }
     scene.pbToggleDataboxes(true) if databoxes
