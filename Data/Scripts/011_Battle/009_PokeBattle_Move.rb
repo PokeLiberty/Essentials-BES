@@ -69,6 +69,10 @@ class PokeBattle_Move
     return 0
   end
 
+  def category
+    return @category
+  end
+
   def addlEffect
     return @addlEffect
   end
@@ -105,11 +109,11 @@ class PokeBattle_Move
 
   def pbType(type,attacker,opponent)
     @powerboost=false
+    type=pbModifyType(type,attacker,opponent)
     # Voz Fluida
     if type>=0 && attacker.hasWorkingAbility(:LIQUIDVOICE) && isSoundBased? && hasConst?(PBTypes,:WATER)
       type=getConst(PBTypes,:WATER)
     end
-    type=pbModifyType(type,attacker,opponent)
     if type>=0 && hasConst?(PBTypes,:ELECTRIC)
       if @battle.field.effects[PBEffects::IonDeluge] && isConst?(type,PBTypes,:NORMAL)
         type=getConst(PBTypes,:ELECTRIC)
@@ -1721,7 +1725,7 @@ class PokeBattle_Move
       if opponent.damagestate.typemod!=0
         @battle.scene.pbDamageAnimation(opponent,effectiveness)
       end
-      @battle.scene.pbHPChanged(opponent,oldhp)
+      @battle.scene.pbHPChanged(opponent,oldhp,false)
       opponent.damagestate.hplost=damage
     end
     return damage

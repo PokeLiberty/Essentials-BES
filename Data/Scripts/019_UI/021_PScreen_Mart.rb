@@ -200,7 +200,11 @@ class PokemonMartScene
     @sprites["itemwindow"].viewport=@viewport
     @sprites["itemwindow"].index=0
     @sprites["itemwindow"].refresh
-    @sprites["itemtextwindow"]=Window_UnformattedTextPokemon.new("")
+    if defined?(ScrollingTextWindow)
+      @sprites["itemtextwindow"]=ScrollingTextWindow.new("")
+    else
+      @sprites["itemtextwindow"]=Window_UnformattedTextPokemon.new("")
+    end
     pbPrepareWindow(@sprites["itemtextwindow"])
     @sprites["itemtextwindow"].x=64
     @sprites["itemtextwindow"].y=Graphics.height-96-16
@@ -586,7 +590,7 @@ class PokemonMartScreen
       if added!=quantity
         added.times do
           if !@adapter.removeItem(item)
-            raise _INTL("Error al borrar objeto guardado")
+            raise "Error al borrar objeto guardado"
           end
         end
         pbDisplayPaused(_INTL("No tienes espacio en la Mochila.")) 

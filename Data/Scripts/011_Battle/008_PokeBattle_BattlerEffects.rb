@@ -860,10 +860,12 @@ class PokeBattle_Battler
         if ignoreContrary
           @battle.pbDisplay(_INTL("¡{2} de {1} activado!",pbThis,PBAbilities.getName(self.ability))) if showanim
         end
-        if cause == PBAbilities.getName(self.ability) # BES-T Animación habilidades
-          showAbilityMessage(self) rescue nil
-        end 
-        @battle.pbCommonAnimation("StatUp",self,nil) if showanim
+        if showanim
+          if cause == PBAbilities.getName(self.ability) # BES-T Animación habilidades
+            showAbilityMessage(self) rescue nil
+          end 
+          @battle.pbCommonAnimation("StatUp",self,nil)
+        end
         if attacker.index==self.index
           arrStatTexts=[_INTL("¡{2} de {1} subió su {3}!",pbThis,cause,PBStats.getName(stat)),
              _INTL("¡{2} de {1} subió drásticamente su {3}!",pbThis,cause,PBStats.getName(stat)),
@@ -1066,10 +1068,12 @@ class PokeBattle_Battler
         if ignoremirror
           @battle.pbDisplay(_INTL("¡{2} de {1} activada!",attacker.pbThis,PBAbilities.getName(attacker.ability))) if showanim
         end
-        if cause == PBAbilities.getName(self.ability) # BES-T Animación habilidades
-          showAbilityMessage(self) rescue nil
-        end 
-        @battle.pbCommonAnimation("StatDown",self,nil) if showanim
+        if showanim
+          if cause == PBAbilities.getName(self.ability) # BES-T Animación habilidades
+            showAbilityMessage(self) rescue nil
+          end 
+          @battle.pbCommonAnimation("StatDown",self,nil)
+        end
         if attacker.index==self.index
           arrStatTexts=[_INTL("¡{2} de {1} bajó su {3}!",pbThis,cause,PBStats.getName(stat)),
              _INTL("¡{2} de {1} bajó mucho su {3}!",pbThis,cause,PBStats.getName(stat)),

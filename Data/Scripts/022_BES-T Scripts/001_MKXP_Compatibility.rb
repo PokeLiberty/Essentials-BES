@@ -446,12 +446,50 @@ if $MKXP
     end
   end
 
+
+  # Apaño creado por Razejin
   class Bitmap
-    alias mkxp_draw_text draw_text
-  
+    attr_accessor :text_offset_y
+    alias mkxp_draw_text draw_text unless method_defined?(:mkxp_draw_text)
+
+    # Mayusculas con tilde/dieresis: el glifo sobresale por arriba, se sube un poco.
+    AWN_ACCENTED_CAPS_OFFSET_Y = -4
+    AWN_ACCENTED_CAPS = [
+      "À", "Á", "Â", "Ã", "Ä", "Å",
+      "È", "É", "Ê", "Ë",
+      "Ì", "Í", "Î", "Ï",
+      "Ñ",
+      "Ò", "Ó", "Ô", "Õ", "Ö",
+      "Ù", "Ú", "Û", "Ü",
+      "Ý", "Ÿ",
+      "Æ", "Œ"
+    ]
+
+    def awn_accented_caps_offset(text)
+      return 0 if text.nil?
+      str = text.to_s
+      AWN_ACCENTED_CAPS.each do |char|
+        return AWN_ACCENTED_CAPS_OFFSET_Y if str.include?(char)
+      end
+      return 0
+    end
+
     def draw_text(x, y, width, height, text, align = 0)
-      height = text_size(text).height
-      mkxp_draw_text(x, y+4, width, height, text, align)
+      if x.is_a?(Rect)
+        # (rect, texto, alineacion)
+        rect = x.dup
+        text_arg = y
+        align_arg = width
+        rect.y -= (@text_offset_y || 0)
+        rect.y += awn_accented_caps_offset(text_arg)
+        mkxp_draw_text(rect, text_arg, align_arg)
+      else
+        y -= (@text_offset_y || 0)
+        y += awn_accented_caps_offset(text)
+        height = text_size(text).height
+        y = y + 4 if $MKXP
+        mkxp_draw_text(x, y, width, height, text, align)
+      end
     end
   end
   

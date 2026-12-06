@@ -172,20 +172,20 @@ class Game_Character
   end
 
   def screen_x
-    return (@real_x - self.map.display_x + 3) / 4 + (Game_Map::TILEWIDTH/2)
+    return (@real_x / 4).floor - (self.map.display_x / 4).floor + Game_Map::TILEWIDTH / 2
   end
 
   def screen_y
-    y = (@real_y - self.map.display_y + 3) / 4 + (Game_Map::TILEHEIGHT)
+    y = screen_y_ground
     if jumping?
       n = (@jump_count - @jump_peak).abs
-      return y - (@jump_peak * @jump_peak - n * n) / 2
+      return y -= (@jump_peak * @jump_peak - n * n) / 2
     end
     return y
   end
 
   def screen_y_ground
-    return (@real_y - self.map.display_y + 3) / 4 + (Game_Map::TILEHEIGHT)
+    return (@real_y / 4).floor - (self.map.display_y / 4).floor + Game_Map::TILEHEIGHT
   end
 
   def screen_z(height = 0)

@@ -215,6 +215,11 @@ class Game_Event < Game_Character
     if @trigger == 4
       @interpreter = Interpreter.new
     end
+    # BES-T Fix de Zik
+    if @page && !@page.equal?(page) && @move_type == 3 && 
+       @move_route.list.all? { |command| !command.code.between?(1, 14) }
+      @stop_count = (40 - @move_frequency * 2) * (6 - @move_frequency) + 1
+    end
     check_event_trigger_auto
   end
 

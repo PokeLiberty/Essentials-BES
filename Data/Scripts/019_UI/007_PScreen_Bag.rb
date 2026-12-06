@@ -91,11 +91,19 @@ class Window_PokemonBag < Window_DrawableCommand
     end
   end
 
+  def dispose
+    @selarrow.dispose if @selarrow
+    @selarrow = nil
+    super
+  end
+
   def refresh
     @item_max=itemCount()
     dwidth=self.width-self.borderX
     dheight=self.height-self.borderY
+    old = self.contents
     self.contents=pbDoEnsureBitmap(self.contents,dwidth,dheight)
+    old.dispose if old && old != self.contents   # liberar el anterior
     self.contents.clear
     for i in 0...@item_max
       if i<self.top_item-1 || i>self.top_item+self.page_item_max
@@ -123,6 +131,7 @@ class PokemonBag_Scene
     @viewport=Viewport.new(0,0,Graphics.width,Graphics.height)
     @viewport.z=99999
     @bag=bag
+    pbDisposeSpriteHash(@sprites) if @sprites
     @sprites={}
     lastpocket=@bag.lastpocket
     lastitem=@bag.getChoice(lastpocket)
@@ -185,7 +194,11 @@ class PokemonBag_Scene
     @sprites["tminfo"].visible=false
     pbSetSystemFont(@sprites["tminfo"].bitmap)
     
-    @sprites["itemtextwindow"]=Window_UnformattedTextPokemon.new("")
+    if defined?(ScrollingTextWindow)
+      @sprites["itemtextwindow"]=ScrollingTextWindow.new("")
+    else
+      @sprites["itemtextwindow"]=Window_UnformattedTextPokemon.new("")
+    end
     @sprites["itemtextwindow"].x=20
     @sprites["itemtextwindow"].y=270
     @sprites["itemtextwindow"].width=Graphics.width-@sprites["itemtextwindow"].x
@@ -346,8 +359,8 @@ class PokemonBag_Scene
       pokemon=$Trainer.party[i]
       next if !pokemon
       
-      x=xBase+(i%6)*spacing
-      y=yBase+(i/6)*spacing
+      x=xBase+(i%$Trainer.party.length)*spacing
+      y=yBase+(i/$Trainer.party.length)*spacing
       
       # Determinar si puede aprender el movimiento
       canLearn=false
@@ -1013,6 +1026,9 @@ class PokemonBag
     end
     pocket=pbGetPocket(item)
     maxsize=maxPocketSize(pocket)
+    if @pockets[pocket].nil?
+      @pockets[pocket] = []
+    end
     maxsize=@pockets[pocket].length+1 if maxsize<0
     return ItemStorageHelper.pbStoreItem(
        @pockets[pocket],maxsize,BAGMAXPERSLOT,item,qty,true)

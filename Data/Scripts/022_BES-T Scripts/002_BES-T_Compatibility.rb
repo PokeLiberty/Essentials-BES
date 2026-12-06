@@ -152,6 +152,13 @@ def pbMessageFreeText(message, currenttext, passwordbox, maxlength, width = 240,
   Kernel.pbMessageFreeText(message,currenttext,passwordbox,maxlength,width,&block)
 end
 
+def pbItemBall(item,quantity=1)
+  Kernel.pbItemBall(item,quantity)
+end
+
+def pbReceiveItem(item,quantity=1)
+  Kernel.pbReceiveItem(item,quantity)
+end
 
 SCREEN_WIDTH                = DEFAULTSCREENWIDTH
 SCREEN_HEIGHT               = DEFAULTSCREENHEIGHT
@@ -218,4 +225,8 @@ module Settings
   SCREEN_WIDTH                = DEFAULTSCREENWIDTH
   SCREEN_HEIGHT               = DEFAULTSCREENHEIGHT
   SCREEN_SCALE  =               DEFAULTSCREENZOOM
+end
+
+def wait(frames=1)
+  pbWait(frames)
 end

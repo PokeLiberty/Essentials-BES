@@ -61,7 +61,7 @@ module PokeBattle_BattleCommon
       end
       if pokemon2 != -1
         pbSEPlay("PokemonGet")
-        pbDisplayPaused(_INTL("¡{2} se une al equipo {1}!\1",$Trainer.name,pokemon2.name))
+        pbDisplayPaused(_INTL("¡{2} se une al equipo de {1}!\1",$Trainer.name,pokemon2.name))
       end
     end
   end
@@ -223,6 +223,8 @@ def pbThrowPokeBall(idxPokemon,ball,rareness=nil,showplayer=false,safari=false,f
       pokemon.makeUnmax  rescue nil
       pokemon.revertOtherForms rescue nil
       pokemon.pbRecordFirstMoves
+      pokemon.obtainLevel = pokemon.level
+      pokemon.calcStats
       if GAINEXPFORCAPTURE
         battler.captured=true
         pbGainEXP
@@ -1487,7 +1489,7 @@ class PokeBattle_Battle
     if thispkmn.hasWorkingItem(:SHEDSHELL)
       return true
     end
-    if thispkmn.hasWorkingAbility(:RUNAWAY)
+    if USENEWBATTLEMECHANICS && thispkmn.hasWorkingAbility(:RUNAWAY)
       return true
     end
     if USENEWBATTLEMECHANICS && thispkmn.pbHasType?(:GHOST)
@@ -1670,8 +1672,16 @@ class PokeBattle_Battle
     if switched.length>0
       priority=pbPriority
       for i in priority
+        next if i.isFainted?
         i.pbAbilitiesOnSwitchIn(true) if switched.include?(i.index)
       end
+    end
+    # Si un Pokémon que acaba de entrar ha muerto por peligros de entrada
+    # (Púas, Trampa Rocas, Púas Tóxicas, Red Viscosa...), hay que pedir ya un
+    # reemplazo para ese hueco. Si no, el siguiente turno mostraría una acción
+    # sin enemigos presentes. Se hace al final para no duplicar habilidades.
+    if @decision==0 && switched.any? { |i| @battlers[i].isFainted? }
+      pbSwitch(favorDraws)
     end
   end
 
@@ -1705,6 +1715,15 @@ class PokeBattle_Battle
   end
 
   def pbRecallAndReplace(index,newpoke,newpokename=-1,batonpass=false,moldbreaker=false)
+    # Cambio Heroico: Palafin en Forma Cero pasa a Forma Héroe al salir del campo
+    pal=@battlers[index]
+    if pal && !pal.isFainted? && pal.hasWorkingAbility(:ZEROTOHERO) &&
+       isConst?(pal.species,PBSpecies,:PALAFIN) && pal.form==0
+      pal.form=1
+      pal.pbUpdate(true) rescue nil
+      @scene.pbChangePokemon(pal,pal.pokemon) rescue nil
+      pbDisplay(_INTL("¡{1} ha cambiado a su Forma Héroe!",pal.pbThis))
+    end
     @battlers[index].pbResetForm
     if !@battlers[index].isFainted?
       @scene.pbRecall(index)
@@ -2080,7 +2099,7 @@ class PokeBattle_Battle
     if thispkmn.hasWorkingAbility(:WIMPOUT) && thispkmn.hp<=(thispkmn.totalhp/2).floor && (thispkmn.hp+thispkmn.lastHPLost)>(thispkmn.totalhp/2) && !thispkmn.damagestate.substitute
       pbSEPlay("Battle flee")
       if duringBattle
-        pbDisplayPaused(_INTL("{Se activó Huída de {1}!",thispkmn.pbThis))
+        pbDisplayPaused(_INTL("¡Se activó Huída de {1}!",thispkmn.pbThis))
         pbDisplayPaused(_INTL("¡Escapaste sin problemas!"))
       else
         pbDisplayPaused(_INTL("¡{1} escapó gracias a Huída!",thispkmn.pbThis))
@@ -2091,7 +2110,7 @@ class PokeBattle_Battle
     if thispkmn.hasWorkingAbility(:EMERGENCYEXIT) && thispkmn.hp<=(thispkmn.totalhp/2).floor && (thispkmn.hp+thispkmn.lastHPLost)>(thispkmn.totalhp/2) && !thispkmn.damagestate.substitute
       pbSEPlay("Battle flee")
       if duringBattle
-        pbDisplayPaused(_INTL("{Se activó Retirada de {1}!",thispkmn.pbThis))
+        pbDisplayPaused(_INTL("¡Se activó Retirada de {1}!",thispkmn.pbThis))
         pbDisplayPaused(_INTL("¡Escapaste sin problemas!"))
       else
         pbDisplayPaused(_INTL("¡{1} escapó gracias a Retirada!",thispkmn.pbThis))
@@ -2142,6 +2161,7 @@ class PokeBattle_Battle
     owner=pbGetOwnerIndex(index)
 
     return false if @battlers[index].isTera?
+    return false if @battlers[index].isMega?
     return false if pbIsZCrystal?(@battlers[index].item) || pbCanZMove?(index)
     return false if $game_switches[NO_MEGA_EVOLUTION]
     return false if @rules["noMega"]
@@ -2149,7 +2169,7 @@ class PokeBattle_Battle
     #return false if pbIsOpposing?(index) && !@opponent
     return true if $DEBUG && Input.press?(Input::CTRL)
     return false if !pbHasMegaRing(index)
-    return false if @megaEvolution[side][owner]!=-1
+    return false if @megaEvolution[side][owner]!=-1 if !pbIsOpposing?(index)  # solo limita al jugador
     return false if @battlers[index].effects[PBEffects::SkyDrop]
     return true
   end
@@ -2164,12 +2184,13 @@ class PokeBattle_Battle
     return if !@battlers[index] || !@battlers[index].pokemon
     return if !(@battlers[index].hasMega? rescue false)
     return if (@battlers[index].isMega? rescue true)
+    @scene.pbToggleDataboxes if PokeBattle_SceneConstants::HIDE_DATABOXES_DURING_MOVES
     if pbGetOwner(index)==nil
       case (@battlers[index].pokemon.megaMessage rescue 0)
       when 1 # Rayquaza
         pbDisplay(_INTL("¡El ruego vehemente alcanza a {1}!",@battlers[index].pbThis))
       else
-        pbDisplay(_INTL("¡La {2} de {1} está reaccionando su poder interior!",
+        pbDisplay(_INTL("¡La {2} de {1} está reaccionando a su poder interior!",
            @battlers[index].pbThis,PBItems.getName(@battlers[index].item)))
       end
     else
@@ -2194,11 +2215,12 @@ class PokeBattle_Battle
     if !meganame || meganame==""
       meganame=_INTL("Mega {1}",PBSpecies.getName(@battlers[index].pokemon.species))
     end
-    pbDisplay(_INTL("¡{1} ha Mega Evolucionado en {2}!",@battlers[index].pbThis,meganame))
+    pbDisplay(_INTL("¡{1} ha megaevolucionado en {2}!",@battlers[index].pbThis,meganame))
     PBDebug.log("[Mega Evolución] #{@battlers[index].pbThis} ha Mega Evolucionado")
     side=(pbIsOpposing?(index)) ? 1 : 0
     owner=pbGetOwnerIndex(index)
     @megaEvolution[side][owner]=-2
+    @scene.pbToggleDataboxes(true) if PokeBattle_SceneConstants::HIDE_DATABOXES_DURING_MOVES
   end
 
 ################################################################################
@@ -2265,7 +2287,7 @@ class PokeBattle_Battle
     @battlers[index].pbUpdate(true)
     @scene.pbChangePokemon(@battlers[index],@battlers[index].pokemon)
     pbCommonAnimation("Primal#{PBSpecies.getName(@battlers[index].species)}2",@battlers[index],nil)
-    pbDisplay(_INTL("¡{1} ha esperimentado una Regresión Primigenia y ha recobrado su apariencia primitiva!",@battlers[index].pbThis))
+    pbDisplay(_INTL("¡{1} ha experimentado una Regresión Primigenia y ha recobrado su apariencia primitiva!",@battlers[index].pbThis))
     PBDebug.log("[Regresión Primigenia] #{@battlers[index].pbThis} ha recobrado su apariencia primitiva")
   end
 
@@ -2327,6 +2349,7 @@ class PokeBattle_Battle
     return false if @rules["noZ"]
     return false if !@battlers[index].hasZMove?
     return false if !pbHasZRing(index)
+    return false if pbIsOpposing?(index) && !@opponent
     side=(pbIsOpposing?(index)) ? 1 : 0
     owner=pbGetOwnerIndex(index)
     return false if @zMove[side][owner]!=-1
@@ -2730,7 +2753,7 @@ class PokeBattle_Battle
       # Z-Memento/Parting Shot
       if pkmn.effects[PBEffects::ZHeal]
         pkmn.pbRecoverHP(pkmn.totalhp,false)
-        pbDisplayPaused(_INTL("The Z-Power healed {1}!",pkmn.pbThis(true)))
+        pbDisplayPaused(_INTL("¡El Poder Z sanó a {1}!",pkmn.pbThis(true)))
         pkmn.effects[PBEffects::ZHeal]=false
       end
       # Púas
@@ -2781,7 +2804,7 @@ class PokeBattle_Battle
           elsif pkmn.pbCanPoisonSpikes?(moldbreaker)
             PBDebug.log("[Peligro de entrada] #{pkmn.pbThis} activó las Púas Tóxicas")
             if pkmn.pbOwnSide.effects[PBEffects::ToxicSpikes]==2
-              pkmn.pbPoison(nil,_INTL("¡{1} ha sido gravemente envenenado por las Púas Tóxicas!",pkmn.pbThis),true)
+              pkmn.pbPoison(nil,_INTL("¡{1} ha sido gravemente envenenado por las Púas Tóxicas!",pkmn.pbThis,true))
             else
               pkmn.pbPoison(nil,_INTL("¡{1} ha sido envenenado por las Púas Tóxicas!",pkmn.pbThis))
             end
@@ -2994,7 +3017,7 @@ class PokeBattle_Battle
     if !@opponent
       if @party2.length==1
         #if @doublebattle
-        #  raise _INTL("Sólo se permiten dos Pokémon salvajes en una batalla doble")
+        #  raise "Sólo se permiten dos Pokémon salvajes en una batalla doble"
         #end
         wildpoke=@party2[0]
         @battlers[1].pbInitialize(wildpoke,0,false)
@@ -3004,7 +3027,7 @@ class PokeBattle_Battle
         pbDisplayPaused(_INTL("¡Un {1} salvaje te corta el paso!",wildpoke.name))
       elsif @party2.length==2
         if !@doublebattle
-          raise _INTL("Sólo se permite un Pokémon salvaje en batallas individuales")
+          raise "Sólo se permite un Pokémon salvaje en batallas individuales"
         end
         @battlers[1].pbInitialize(@party2[0],0,false)
         @battlers[3].pbInitialize(@party2[1],0,false)
@@ -3016,7 +3039,7 @@ class PokeBattle_Battle
         pbDisplayPaused(_INTL("¡Un {1} y<br>{2} salvajes te cortan el paso!",
            @party2[0].name,@party2[1].name))
       else
-        raise _INTL("Sólo se permite uno o dos Pokémon salvajes en batallas dobles")
+        raise "Sólo se permite uno o dos Pokémon salvajes en batallas dobles"
       end
       #if rand(65536)<TERAWILD || $game_switches[ALWAISTERAWILD]
       #  fpTeracristal(1)
@@ -3029,23 +3052,23 @@ class PokeBattle_Battle
         if @opponent.length==1
           @opponent=@opponent[0]
         elsif @opponent.length!=2
-          raise _INTL("Rivales con cero o más de dos personas no están permitidos")
+          raise "Rivales con cero o más de dos personas no están permitidos"
         end
       end
       if @player.is_a?(Array)
         if @player.length==1
           @player=@player[0]
         elsif @player.length!=2
-          raise _INTL("Entrenadores jugadores con cero o más de dos personas no están permitidos")
+          raise "Entrenadores jugadores con cero o más de dos personas no están permitidos"
         end
       end
       @scene.pbStartBattle(self)
       if @opponent.is_a?(Array)
         pbDisplayPaused(_INTL("¡{1} y {2}<br>te desafían!",@opponent[0].fullname,@opponent[1].fullname))
         sendout1=pbFindNextUnfainted(@party2,0,pbSecondPartyBegin(1))
-        raise _INTL("El oponente 1 no tiene ningún Pokémon saludable") if sendout1<0
+        raise "El oponente 1 no tiene ningún Pokémon saludable" if sendout1<0
         sendout2=pbFindNextUnfainted(@party2,pbSecondPartyBegin(1))
-        raise _INTL("El oponente 2 no tiene ningún Pokémon saludable") if sendout2<0
+        raise "El oponente 2 no tiene ningún Pokémon saludable" if sendout2<0
         @battlers[1].pbInitialize(@party2[sendout1],sendout1,false)
         pbDisplayBrief(_INTL("¡{1} envió<br>a {2}!",@opponent[0].fullname,@battlers[1].name))
         pbSendOut(1,@party2[sendout1])
@@ -3057,7 +3080,7 @@ class PokeBattle_Battle
         sendout1=pbFindNextUnfainted(@party2,0)
         sendout2=pbFindNextUnfainted(@party2,sendout1+1)
         if sendout1<0 || sendout2<0
-          raise _INTL("El oponente no tiene dos Pokémon saludables")
+          raise "El oponente no tiene dos Pokémon saludables"
         end
         @battlers[1].pbInitialize(@party2[sendout1],sendout1,false)
         @battlers[3].pbInitialize(@party2[sendout2],sendout2,false)
@@ -3071,13 +3094,13 @@ class PokeBattle_Battle
 #================================================================================
     else
       sendout=pbFindNextUnfainted(@party2,0)
-      raise _INTL("El Entrenador no tiene ningún Pokémon saludable") if sendout<0
+      raise "El Entrenador no tiene ningún Pokémon saludable" if sendout<0
       if @opponent.is_a?(Array)
-        p _INTL("El oponente debe tener un sólo participante en batallas individuales") if @opponent.length!=1 && $DEBUG
+        p "El oponente debe tener un sólo participante en batallas individuales" if @opponent.length!=1 && $DEBUG
         @opponent=@opponent[0]
       end
       if @player.is_a?(Array)
-        p _INTL("El jugador debe tener un sólo participante en batallas individuales") if @player.length!=1 && $DEBUG
+        p "El jugador debe tener un sólo participante en batallas individuales" if @player.length!=1 && $DEBUG
         @player=@player[0]
       end
       trainerpoke=@party2[sendout]
@@ -3093,9 +3116,9 @@ class PokeBattle_Battle
     if @doublebattle
       if @player.is_a?(Array)
         sendout1=pbFindNextUnfainted(@party1,0,pbSecondPartyBegin(0))
-        raise _INTL("El jugador 1 no tiene ningún Pokémon saludable") if sendout1<0
+        raise "El jugador 1 no tiene ningún Pokémon saludable" if sendout1<0
         sendout2=pbFindNextUnfainted(@party1,pbSecondPartyBegin(0))
-        p _INTL("El jugador 2 no tiene ningún Pokémon saludable") if sendout2<0 && $DEBUG
+        p "El jugador 2 no tiene ningún Pokémon saludable" if sendout2<0 && $DEBUG
         @battlers[0].pbInitialize(@party1[sendout1],sendout1,false)
         @battlers[2].pbInitialize(@party1[sendout2],sendout2,false)
         pbDisplayBrief(_INTL("¡{1} envió<br>a {2}! ¡Adelante, {3}!",
@@ -3106,7 +3129,7 @@ class PokeBattle_Battle
         sendout1=pbFindNextUnfainted(@party1,0)
         sendout2=pbFindNextUnfainted(@party1,sendout1+1)
         if sendout1<0 #|| sendout2<0
-          p _INTL("El jugador no tiene dos Pokémon saludables")
+          p "El jugador no tiene dos Pokémon saludables"
         end
         @battlers[0].pbInitialize(@party1[sendout1],sendout1,false)
         unless sendout2<0
@@ -3124,7 +3147,7 @@ class PokeBattle_Battle
     else
       sendout=pbFindNextUnfainted(@party1,0)
       if sendout<0
-        raise _INTL("El jugador no tiene ningún Pokémon saludable")
+        raise "El jugador no tiene ningún Pokémon saludable"
       end
       @battlers[0].pbInitialize(@party1[sendout],sendout,false)
       pbDisplayBrief(_INTL("¡Adelante, {1}!",@battlers[0].name))
@@ -3452,7 +3475,7 @@ class PokeBattle_Battle
       if @choices[i.index][0]==1 && !i.effects[PBEffects::SkipTurn]
         side=(pbIsOpposing?(i.index)) ? 1 : 0
         owner=pbGetOwnerIndex(i.index)
-        if @megaEvolution[side][owner]==i.index
+        if @megaEvolution[side][owner]==i.index && !i.isMega?
           pbMegaEvolve(i.index)
           megaevolved.push(i.index)
         end
@@ -3539,7 +3562,8 @@ class PokeBattle_Battle
               @choices[j.index][3]=i.index # Make sure to target the switching Pokémon
               j.pbUseMove(@choices[j.index]) # This calls pbGainEXP as appropriate
               j.effects[PBEffects::Pursuit]=true
-              @battle.peer.pbOnLeavingBattle(@battle, @pokemon)
+              peer = @peer || PokeBattle_RealBattlePeer.new
+              peer.pbOnLeavingBattle(self, i.pokemon) rescue nil
               @switching=false
               return if @decision>0
             end
@@ -4264,6 +4288,8 @@ class PokeBattle_Battle
             pbCommonAnimation("Clamp",i,nil)
           elsif isConst?(i.effects[PBEffects::MultiTurnAttack],PBMoves,:FIRESPIN)
             pbCommonAnimation("FireSpin",i,nil)
+          elsif isConst?(i.effects[PBEffects::MultiTurnAttack],PBMoves,:WHIRLPOOL)
+            pbCommonAnimation("Whirlpool",i,nil)
           elsif isConst?(i.effects[PBEffects::MultiTurnAttack],PBMoves,:MAGMASTORM)
             pbCommonAnimation("MagmaStorm",i,nil)
           elsif isConst?(i.effects[PBEffects::MultiTurnAttack],PBMoves,:SANDTOMB)
@@ -5089,7 +5115,8 @@ class PokeBattle_Battle
     if @necrozmaVar[1]!=-1
       $Trainer.party[@necrozmaVar[0]].form = @necrozmaVar[1]
     end
-    for i in $Trainer.party
+    for i in @party1 #new
+      next if !i || i.itemInitial.nil? #new
       i.setItem(i.itemInitial)
       i.itemInitial=i.itemRecycle=0
       i.belch=false
