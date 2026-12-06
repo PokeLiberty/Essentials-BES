@@ -201,7 +201,7 @@ MultipleForms.register(:RAICHU,{
     next
  },
  "getUnmegaForm"=>proc{|pokemon|
-   next 0
+   next 0 if pokemon.form !=3
  }
 })
 
@@ -2030,10 +2030,10 @@ MultipleForms.register(:DARMANITAN,{
    else;   next
    end
    if movelist
-   for i in movelist
-     i[1]=getConst(PBMoves,i[1])
-   end
-   next movelist
+     for i in movelist
+       i[1]=getConst(PBMoves,i[1])
+     end
+     next movelist
    end
 },
 "getMoveCompatibility"=>proc{|pokemon|
@@ -2051,10 +2051,10 @@ MultipleForms.register(:DARMANITAN,{
    else;   next
    end
    if movelist
-   for i in 0...movelist.length
-     movelist[i]=getConst(PBMoves,movelist[i])
-   end
-   next movelist
+     for i in 0...movelist.length
+       movelist[i]=getConst(PBMoves,movelist[i])
+     end
+     next movelist
    end
 }
 })

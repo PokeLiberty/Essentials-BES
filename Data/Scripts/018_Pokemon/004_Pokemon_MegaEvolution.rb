@@ -652,7 +652,7 @@ class PokeBattle_Pokemon
  MultipleForms.register(:ABSOL,{
  "getMegaForm"=>proc{|pokemon|
     next 1 if isConst?(pokemon.item,PBItems,:ABSOLITE)
-    next 1 if isConst?(pokemon.item,PBItems,:ABSOLITEZ)
+    next 2 if isConst?(pokemon.item,PBItems,:ABSOLITEZ)
     next
  },
  "getBaseStats"=>proc{|pokemon|
@@ -681,7 +681,7 @@ class PokeBattle_Pokemon
  MultipleForms.register(:GARCHOMP,{
  "getMegaForm"=>proc{|pokemon|
     next 1 if isConst?(pokemon.item,PBItems,:GARCHOMPITE)
-    next 1 if isConst?(pokemon.item,PBItems,:GARCHOMPITEZ)
+    next 2 if isConst?(pokemon.item,PBItems,:GARCHOMPITEZ)
     next
  },
  "getBaseStats"=>proc{|pokemon|
@@ -1877,41 +1877,6 @@ MultipleForms.register(:FALINKS,{
  }
  })
 
-MultipleForms.register(:RAICHU,{
- "getMegaForm"=>proc{|pokemon|
-    next 1 if isConst?(pokemon.item,PBItems,:RAICHUITEX)
-    next 2 if isConst?(pokemon.item,PBItems,:RAICHUITEY)
-    next
- },
- "getMegaName"=>proc{|pokemon|
-    next _INTL("Mega Raichu X") if pokemon.form==1
-    next _INTL("Mega Raichu Y") if pokemon.form==2
-    next
- },
- "getBaseStats"=>proc{|pokemon|
-    next [60,135,95,110,90,95] if pokemon.form==1
-    next [60,100,55,130,160,80] if pokemon.form==2
-    next
- },
- "getAbilityList"=>proc{|pokemon|
-    next [[getID(PBAbilities,:ELECTRICSURGE),0]] if pokemon.form==1
-    next [[getID(PBAbilities,:NOGUARD),0]] if pokemon.form==2
-    next
- },
-"weight"=>proc{|pokemon|
-    next 380 if pokemon.form==1
-    next 260 if pokemon.form==2
-    next
- },
-"height"=>proc{|pokemon|
-    next 12 if pokemon.form==1
-    next 10 if pokemon.form==2
-    next
- },
- "getUnmegaForm"=>proc{|pokemon|
-   next 0
- }
- })
 
 MultipleForms.register(:CHIMECHO,{
  "getMegaForm"=>proc{|pokemon|
@@ -2051,29 +2016,56 @@ MultipleForms.register(:GOLURK,{
  }
  })
 
+# MEOWSTIC
 MultipleForms.register(:MEOWSTIC,{
+  "getForm" => proc { |pokemon|
+    next pokemon.gender
+  },
+  "getAbilityList"=>proc{|pokemon|
+     case pokemon.form
+     when 1; next [[getID(PBAbilities,:KEENEYE),0],[getID(PBAbilities,:INFILTRATOR),1],[getID(PBAbilities,:COMPETITIVE),2]]
+     when 2: next [[getID(PBAbilities,:TRACE),0]]
+     else;   next
+     end
+  },
+  "getMoveList"=>proc{|pokemon|
+     next if pokemon.form==0
+     movelist=[]
+     case pokemon.form
+     when 2; movelist=[[1,:STOREDPOWER],[1,:MEFIRST],[1,:MAGICALLEAF],[1,:SCRATCH],
+                       [1,:LEER],[5,:COVET],[9,:CONFUSION],[13,:LIGHTSCREEN],
+                       [17,:PSYBEAM],[19,:FAKEOUT],[22,:DISARMINGVOICE],[25,:PSYSHOCK],[28,:CHARGEBEAM],
+                       [31,:SHADOWBALL],[35,:EXTRASENSORY],[40,:PSYCHIC],
+                       [43,:ROLEPLAY],[45,:SIGNALBEAM],[48,:SUCKERPUNCH],
+                       [50,:FUTURESIGHT],[53,:STOREDPOWER]]
+     end
+     for i in movelist
+       i[1]=getConst(PBMoves,i[1])
+     end
+     next movelist
+  },
  "getMegaForm"=>proc{|pokemon|
-    next 1 if isConst?(pokemon.item,PBItems,:MEOWSTICITE)
+    next 2 if isConst?(pokemon.item,PBItems,:MEOWSTICITE)
     next
  },
  "getBaseStats"=>proc{|pokemon|
-    next [74,48,76,124,143,101] if pokemon.form==1
+    next [74,48,76,124,143,101] if pokemon.form==2
     next
  },
  "getAbilityList"=>proc{|pokemon|
-    next [[getID(PBAbilities,:TRACE),0]] if pokemon.form==1
+    next [[getID(PBAbilities,:TRACE),0]] if pokemon.form==2
     next
  }, 
  "weight"=>proc{|pokemon|
-    next 101 if pokemon.form==1
+    next 101 if pokemon.form==2
     next
  },
  "height"=>proc{|pokemon|
-    next 8 if pokemon.form==1
+    next 8 if pokemon.form==2
     next
  },
  "getUnmegaForm"=>proc{|pokemon|
-   next 0
+   next pokemon.gender
  }
  })
 
@@ -2241,6 +2233,10 @@ MultipleForms.register(:BAXCALIBUR,{
     next [115,175,117,87,105,101] if pokemon.form==1
     next
  },
+ #"getAbilityList"=>proc{|pokemon|
+ #   next [[getID(PBAbilities,:MAGICBOUNCE),0]] if pokemon.form==1
+ #   next
+ #}, #No se sabe cual es la hab oficial.
  "weight"=>proc{|pokemon|
     next 3150 if pokemon.form==1
     next

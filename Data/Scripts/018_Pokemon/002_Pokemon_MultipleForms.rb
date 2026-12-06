@@ -1099,40 +1099,14 @@ MultipleForms.register(:FURFROU,{
 }
 })
 
-# MEOWSTIC
+# ESPURR - Es para meowstic
 MultipleForms.register(:ESPURR,{
   "getForm" => proc { |pokemon|
     next pokemon.gender
   }
 })
 
-MultipleForms.register(:MEOWSTIC,{
-  "getForm" => proc { |pokemon|
-    next pokemon.gender
-  },
-  "getAbilityList"=>proc{|pokemon|
-     case pokemon.form
-     when 1; next [[getID(PBAbilities,:KEENEYE),0],[getID(PBAbilities,:INFILTRATOR),1],[getID(PBAbilities,:COMPETITIVE),2]]
-     else;   next
-     end
-  },
-  "getMoveList"=>proc{|pokemon|
-     next if pokemon.form==0
-     movelist=[]
-     case pokemon.form
-     when 1; movelist=[[1,:STOREDPOWER],[1,:MEFIRST],[1,:MAGICALLEAF],[1,:SCRATCH],
-                          [1,:LEER],[5,:COVET],[9,:CONFUSION],[13,:LIGHTSCREEN],
-                          [17,:PSYBEAM],[19,:FAKEOUT],[22,:DISARMINGVOICE],[25,:PSYSHOCK],[28,:CHARGEBEAM],
-                          [31,:SHADOWBALL],[35,:EXTRASENSORY],[40,:PSYCHIC],
-                          [43,:ROLEPLAY],[45,:SIGNALBEAM],[48,:SUCKERPUNCH],
-                          [50,:FUTURESIGHT],[53,:STOREDPOWER]]
-     end
-     for i in movelist
-       i[1]=getConst(PBMoves,i[1])
-     end
-     next movelist
-  }
-})
+# MEOWSTIC ESTA EN MEGAEVOLUTION
 
 # AEGISLASH
 MultipleForms.register(:AEGISLASH,{
