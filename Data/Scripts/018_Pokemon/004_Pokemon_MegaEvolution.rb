@@ -1982,10 +1982,10 @@ MultipleForms.register(:HEATRAN,{
     next [91,120,106,67,175,141] if pokemon.form==1
     next
  },
- #"getAbilityList"=>proc{|pokemon|
- #   next [[getID(PBAbilities,:MAGICBOUNCE),0]] if pokemon.form==1
- #   next
- #}, #No se sabe cual es la hab oficial.
+ "getAbilityList"=>proc{|pokemon|
+    next [[getID(PBAbilities,:WATERCOMPACTION),0]] if pokemon.form==1
+    next
+ }, #No se sabe cual es la hab oficial.
  "weight"=>proc{|pokemon|
     next 570 if pokemon.form==1
     next

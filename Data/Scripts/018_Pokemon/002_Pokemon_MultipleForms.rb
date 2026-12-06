@@ -1922,6 +1922,8 @@ MultipleForms.register(:PALAFIN,{
 }
 })
 
+
+
 # TATSUGIRI
 MultipleForms.register(:TATSUGIRI,{
 "getFormOnCreation"=>proc{|pokemon|
@@ -1930,6 +1932,12 @@ MultipleForms.register(:TATSUGIRI,{
 "getBaseStats"=>proc{|pokemon|
    next [68,65,90,92,135,125] if pokemon.form >= 3
    next
+},
+"getAbilityList"=>proc{|pokemon|
+   case pokemon.form
+   when 3, 4, 5; next [[getID(PBAbilities,:SPECIALORDER),0]]
+   else;   next
+   end
 },
  "getMegaForm"=>proc{|pokemon|
     next 3 if isConst?(pokemon.item,PBItems,:TATSUGIRINITE) && pokemon.form==0

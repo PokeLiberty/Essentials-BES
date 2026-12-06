@@ -1919,6 +1919,11 @@ class PokeBattle_Battler
         PBDebug.log("[Ability triggered] #{pbThis}'s Intrepid Sword (raising Attack)")
       end
     end
+    if self.hasWorkingAbility(:SPECIALORDER) && onactive
+      if pbIncreaseStatWithCause(PBStats::SPATK,1,self,PBAbilities.getName(ability))
+        PBDebug.log("[Ability triggered] #{pbThis}'s special order (raising Special Attack)")
+      end
+    end
     # Mensaje del Globo Helio
     if self.hasWorkingItem(:AIRBALLOON) && onactive
       @battle.pbDisplay(_INTL("¡{1} está flotando en el aire gracias a su {2}!",pbThis,PBItems.getName(self.item)))

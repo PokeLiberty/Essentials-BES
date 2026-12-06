@@ -1836,7 +1836,7 @@ class PokeBattle_Battle
         score *= 1.2
       end
       if attacker.hasWorkingAbility(:TOXICBOOST) && attacker.status==PBStatuses::POISON
-        score*=1.2
+        score*=1.3
       end
       score*=1.2 if attacker.hasWorkingAbility(:GUTS)
     when 0x7F # Hex
@@ -4410,7 +4410,7 @@ class PokeBattle_Battle
       # Toxic Boost
       if attacker.hasWorkingAbility(:TOXICBOOST) &&
          attacker.status==PBStatuses::POISON && move.pbIsPhysical?(type)
-        basedamage=(basedamage*1.5).round
+        basedamage=(basedamage*2).round
       end
     end
     # Rivalry

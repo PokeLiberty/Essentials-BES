@@ -455,6 +455,7 @@ class PokeBattle_Move
       return true if attacker && isConst?(thismove.id,PBMoves,:WHIRLWIND)
       return true if attacker && isConst?(thismove.id,PBMoves,:LIFEDEW)
       return true if attacker && isConst?(thismove.id,PBMoves,:TEATIME)
+      return true if attacker && attacker.hasWorkingAbility(:STALWART)
     end
     return false
   end
@@ -908,7 +909,7 @@ class PokeBattle_Move
     end
     if attacker.hasWorkingAbility(:TOXICBOOST) &&
        attacker.status==PBStatuses::POISON && pbIsPhysical?(type)
-      damagemult=(damagemult*1.5).round
+      damagemult=(damagemult*2).round
     end
     if attacker.hasWorkingAbility(:PUNKROCK) && isSoundBased?
       damagemult=(damagemult*1.3).round
