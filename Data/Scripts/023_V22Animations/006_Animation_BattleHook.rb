@@ -85,7 +85,8 @@ module AnimV22Battle
   def self.v22_z_for(ps, uidx, owner_idx, priority)
     # Para focos en par (UserAndTarget) hace falta el índice del objetivo real;
     # owner_idx es el del usuario y dejaría ambos extremos iguales.
-    tidx = (ps.target_index && ps.target_index >= 0) ? ps.target_index : owner_idx
+    tidx = ps.respond_to?(:target_index) ? ps.target_index : nil
+    tidx = owner_idx if !tidx || tidx < 0
     focus = AnimationPlayer::Helper.get_z_focus({ :focus => ps.focus_kind }, uidx, tidx)
     holder = ZHolder.new(0)
     AnimationPlayer::Helper.apply_z_focus_to_sprite(holder, priority, focus)
@@ -99,6 +100,24 @@ module AnimV22Battle
   def self.z_steps(diff)
     return 0 if diff == 0
     return (diff > 0) ? (diff / 100.0).ceil : (diff / 100.0).floor
+  end
+
+  # Referencia para partículas de pantalla (foreground/midground/background): el battler
+  # con mayor z en v22 y su z real en BES. Así quedan por encima de todos los battlers.
+  def self.battler_ref(scene)
+    best_v22 = nil
+    best_z = nil
+    (0..3).each do |i|
+      sp = scene.sprites["pokemon#{i}"]
+      next if !sp || !sp.respond_to?(:z)
+      v = AnimationPlayer::Helper.get_z_focus({ :focus => :user }, i, i)
+      next if !v.is_a?(Numeric)
+      if best_v22.nil? || v > best_v22
+        best_v22 = v
+        best_z = sp.z
+      end
+    end
+    return [best_v22, best_z]
   end
 
   # Limita la profundidad de las partículas, como la del battler (la interfaz va por encima).
@@ -115,9 +134,13 @@ module AnimV22Battle
       list.each do |ps|
         owner_idx = (ps.owner_index && ps.owner_index >= 0) ? ps.owner_index : uidx
         owner = owner_idx ? scene.sprites["pokemon#{owner_idx}"] : nil
-        next if !owner || !owner.respond_to?(:z)
-        owner_focus = (owner_idx == uidx) ? :user : :target
-        v22_owner = AnimationPlayer::Helper.get_z_focus({ :focus => owner_focus }, uidx, owner_idx)
+        screen = [:foreground, :midground, :background].include?(ps.focus_kind)
+        next if !screen && (!owner || !owner.respond_to?(:z))
+        v22_owner = nil
+        if !screen
+          owner_focus = (owner_idx == uidx) ? :user : :target
+          v22_owner = AnimationPlayer::Helper.get_z_focus({ :focus => owner_focus }, uidx, owner_idx)
+        end
         # Same terms as v22 'when :z': Z keyframe + movement offset + property offset + emitter offset.
         priority = 0
         vals = ps.respond_to?(:values) ? ps.values : nil
@@ -129,9 +152,15 @@ module AnimV22Battle
         priority += emp[:z] if emp && emp[:z].is_a?(Numeric)
         priority = -priority if ps.foe_invert_z
         v22_z = v22_z_for(ps, uidx, owner_idx, priority)
-        steps = z_steps(v22_z - v22_owner)
+        if screen
+          ref_v22, ref_z = battler_ref(scene)
+          next if !ref_v22
+          base_z = ref_z + z_steps(v22_z - ref_v22)
+        else
+          base_z = owner.z + z_steps(v22_z - v22_owner)
+        end
         ([ps.sprite].flatten + (ps.tiled_sprites || [])).each do |s|
-          s.z = owner.z + steps if s && s.respond_to?(:z=)
+          s.z = base_z if s && s.respond_to?(:z=)
         end
       end
     end

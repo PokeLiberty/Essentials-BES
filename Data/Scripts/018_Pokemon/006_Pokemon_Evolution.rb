@@ -766,7 +766,12 @@ class PokemonEvolutionScene
     rsprite1=PokemonSprite.new(@viewport)
     rsprite2=PokemonSprite.new(@viewport)
     rsprite1.setPokemonBitmap(@pokemon,false)
-    rsprite2.setPokemonBitmapSpecies(@pokemon,@newspecies,false)
+    oldspecies=@pokemon.species
+    @newform=pbGetEvolutionForm(@pokemon,@newspecies)
+    preview=Marshal.load(Marshal.dump(@pokemon))
+    preview.species=@newspecies
+    preview.form=@newform
+    rsprite2.setPokemonBitmapSpecies(preview,@newspecies,false)
     rsprite1.ox=rsprite1.bitmap.width/2
     rsprite1.oy=rsprite1.bitmap.height/2
     rsprite2.ox=rsprite2.bitmap.width/2
@@ -858,6 +863,7 @@ class PokemonEvolutionScene
       }
       @pokemon.setItem(0) if removeItem
       @pokemon.species=@newspecies
+      @pokemon.form=@newform
       $Trainer.seen[@newspecies]=true
       $Trainer.owned[@newspecies]=true
       pbSeenForm(@pokemon)
@@ -932,23 +938,6 @@ def pbMiniCheckEvolution(pokemon,evonib,level,poke)
       end
     end
   when PBEvolution::Level
-    if isConst?(pokemon.species,PBSpecies,:CUBONE) && ALOLA_MAPS.include?($game_map.map_id) && PBDayNight.isNight?
-      pokemon.form=1 if level>=level
-    elsif isConst?(pokemon.species,PBSpecies,:KOFFING) && GALAR_MAPS.include?($game_map.map_id)
-      pokemon.form=1 if level>=level
-    elsif isConst?(pokemon.species,PBSpecies,:QUILAVA) && HISUI_MAPS.include?($game_map.map_id)
-      pokemon.form=1 if level>=level
-    elsif isConst?(pokemon.species,PBSpecies,:DEWOTT) && HISUI_MAPS.include?($game_map.map_id)
-      pokemon.form=1 if level>=level
-    elsif isConst?(pokemon.species,PBSpecies,:DARTRIX) && HISUI_MAPS.include?($game_map.map_id)
-      pokemon.form=1 if level>=level
-    elsif isConst?(pokemon.species,PBSpecies,:RUFFLET) && HISUI_MAPS.include?($game_map.map_id)
-      pokemon.form=1 if level>=level
-    elsif isConst?(pokemon.species,PBSpecies,:GOOMY) && HISUI_MAPS.include?($game_map.map_id)
-      pokemon.form=1 if level>=level
-    elsif isConst?(pokemon.species,PBSpecies,:BERGMITE) && HISUI_MAPS.include?($game_map.map_id)
-      pokemon.form=1 if level>=level
-    end
     return poke if pokemon.level>=level
   when PBEvolution::LevelForm0
     return poke if pokemon.level>=level && pokemon.form==0
@@ -1002,9 +991,6 @@ def pbMiniCheckEvolution(pokemon,evonib,level,poke)
     return poke if pokemon.item==level && pokemon.form==2
   when PBEvolution::HasMove
     for i in 0...4
-      if isConst?(pokemon.species,PBSpecies,:MIMEJR) && GALAR_MAPS.include?($game_map.map_id)
-        pokemon.form=1 if pokemon.moves[i].id==level
-      end
       return poke if pokemon.moves[i].id==level
     end
   when PBEvolution::HasMoveForm0
@@ -1033,9 +1019,9 @@ def pbMiniCheckEvolution(pokemon,evonib,level,poke)
     return poke if $game_map.map_id==level
   when PBEvolution::LevelRain
     if pokemon.level>=level
-      if $game_screen && ($game_screen.weather==PBFieldWeather::Rain ||
-                          $game_screen.weather==PBFieldWeather::HeavyRain ||
-                          $game_screen.weather==PBFieldWeather::Storm)
+      if $game_screen && ($game_screen.weather_type==PBFieldWeather::Rain ||
+                          $game_screen.weather_type==PBFieldWeather::HeavyRain ||
+                          $game_screen.weather_type==PBFieldWeather::Storm)
         return poke
       end
     end
@@ -1043,7 +1029,7 @@ def pbMiniCheckEvolution(pokemon,evonib,level,poke)
     return poke if pokemon.beauty>=level
   when PBEvolution::Trade, PBEvolution::TradeItem, PBEvolution::TradeSpecies
     return -1
-  when PBEvolution::LevelDayTime # Lycanroc
+    when PBEvolution::LevelDayTime # Ya no se usa.
     if PBDayNight.isDusk?
       pokemon.form=2
       if pokemon.level>=level
@@ -1067,7 +1053,8 @@ def pbMiniCheckEvolution(pokemon,evonib,level,poke)
       return poke if pokemon.level>=level && PBDayNight.isDay?
     end  
   when PBEvolution::Crits # Sirfetch'd
-    return poke if ($criticosFarf && $criticosFarf>=3) && pokemon.form==1
+    return poke if $criticosFarf && $criticosFarf>=3 &&
+                   (!isConst?(pokemon.species,PBSpecies,:FARFETCHD) || pokemon.form==1)
   end
   return -1
 end
@@ -1125,4 +1112,67 @@ def pbCheckEvolution(pokemon,item=0)
        next pbMiniCheckEvolutionItem(pokemon,evonib,level,poke,item)
     }
   end
+end
+
+#===============================================================================
+# Formas regionales al evolucionar
+#===============================================================================
+# Por cada especie, la forma que tiene en cada región.
+# Si el Pokémon ya tiene una de estas formas al evolucionar, la conserva.
+# Si no, usa la forma de la región actual.
+REGIONAL_EVO_FORMS = {
+  # Alola
+  :RAICHU     => { :alola => 3 },
+  :EXEGGUTOR  => { :alola => 1 },
+  :MAROWAK    => { :alola => 1 },
+
+  # Galar
+  :WEEZING    => { :galar => 1 },
+  :MRMIME     => { :galar => 1 },
+
+  # Hisui
+  :TYPHLOSION => { :hisui => 1 },
+  :SAMUROTT   => { :hisui => 1 },
+  :DECIDUEYE  => { :hisui => 1 },
+  :LILLIGANT  => { :hisui => 1 },
+  :AVALUGG    => { :hisui => 1 },
+  :BRAVIARY   => { :hisui => 1 },
+  :SLIGGOO    => { :hisui => 1 },
+}
+
+# Región actual, por mapa o por sonido de mapa (soundsof).
+def pbCurrentRegion
+  mapid = $game_map ? $game_map.map_id : nil
+  return :alola  if (mapid && ALOLA_MAPS.include?(mapid))
+  return :galar  if (mapid && GALAR_MAPS.include?(mapid))
+  return :hisui  if (mapid && HISUI_MAPS.include?(mapid))
+  return :paldea if (mapid && PALDEA_MAPS.include?(mapid))
+  return nil
+end
+
+# Busca un valor por especie usando isConst? (las claves son símbolos,
+# pero pokemon.species es un entero).
+def pbEvoLookup(table, species)
+  table.each do |sym, val|
+    return val if isConst?(species, PBSpecies, sym)
+  end
+  return nil
+end
+
+def pbGetEvolutionForm(pokemon,newspecies)
+  # 1. Lycanroc: según la hora
+  if isConst?(newspecies,PBSpecies,:LYCANROC)
+    return 2 if PBDayNight.isDusk?
+    return 1 if PBDayNight.isNight?
+    return 0
+  end
+  regions = pbEvoLookup(REGIONAL_EVO_FORMS, newspecies)
+  return 0 if !regions
+  # 2. Herencia: si la forma actual existe en la especie nueva, se conserva
+  return pokemon.form if regions.values.include?(pokemon.form)
+  # 3. Región actual
+  region = pbCurrentRegion
+  return regions[region] if region && regions[region]
+  # 4. Forma base
+  return 0
 end

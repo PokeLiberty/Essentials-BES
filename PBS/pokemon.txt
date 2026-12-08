@@ -20813,7 +20813,7 @@ Pokedex=Su carácter amigable lo convierte en el Pokémon ideal para Entrenadore
 BattlerPlayerY=13
 BattlerEnemyY=15
 BattlerAltitude=0
-Evolutions=LYCANROC,LevelDayTime,25
+Evolutions=LYCANROC,Level,25
 [745]
 Name=Lycanroc
 InternalName=LYCANROC

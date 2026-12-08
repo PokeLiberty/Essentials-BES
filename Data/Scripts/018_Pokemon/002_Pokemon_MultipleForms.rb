@@ -1305,18 +1305,6 @@ MultipleForms.register(:ORICORIO,{
 }
 })
 
-MultipleForms.register(:ROCKRUFF,{
-"getForm"=>proc{|pokemon|
-   if PBDayNight.isEvening?
-     next 2
-   elsif PBDayNight.isNight?
-     next 1
-   else
-     next 0
-   end
-}
-})
-
 # LYCANROC
 MultipleForms.register(:LYCANROC,{
 "getFormOnCreation"=>proc{|pokemon|
