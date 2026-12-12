@@ -795,11 +795,6 @@ def Kernel.pbTransferUnderwater(mapid,xcoord,ycoord,direction=$game_player.direc
 end
 
 Events.onAction+=proc{|sender,e|
-   terrain=$game_player.terrain_tag
-   if terrain==PBTerrain::DeepWater
-     Kernel.pbDive
-     return
-   end
    if $PokemonGlobal.diving
      if DIVINGSURFACEANYWHERE
        Kernel.pbSurfacing
@@ -817,9 +812,14 @@ Events.onAction+=proc{|sender,e|
        end
        if divemap && $MapFactory.getTerrainTag(divemap,$game_player.x,$game_player.y)==PBTerrain::DeepWater
          Kernel.pbSurfacing
-         return
        end
      end
+     return
+   end
+   terrain=$game_player.terrain_tag
+   if terrain==PBTerrain::DeepWater
+     Kernel.pbDive
+     return
    end
 }
 
