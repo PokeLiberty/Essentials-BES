@@ -74,7 +74,8 @@ $BallTypes={
    21=>:FRIENDBALL,
    22=>:MOONBALL,
    23=>:SPORTBALL,
-   24=>:BEASTBALL
+   24=>:BEASTBALL,
+   25=>:DREAMBALL,
 }
 
 BallHandlers::ModifyCatchRate.add(:GREATBALL,proc{|ball,catchRate,battle,battler|
@@ -240,4 +241,11 @@ BallHandlers::ModifyCatchRate.add(:BEASTBALL,proc{|ball,catchRate,battle,battler
      catchRate*=5
    end
    next [catchRate,255].min
+})
+
+BallHandlers::ModifyCatchRate.add(:DREAMBALL, proc { |ball, catchRate, battle, battler|
+  if battler && battler.status == PBStatuses::SLEEP
+    catchRate *= 4
+  end
+  next catchRate
 })

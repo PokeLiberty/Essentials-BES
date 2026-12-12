@@ -263,7 +263,7 @@ MultipleForms.add(:SNORLAX,{
   }
 })
 
-MultipleForms.add(:GARBORDOR,{
+MultipleForms.add(:GARBODOR,{
   "getGigantamaxForm"=>proc{|pokemon|
     next 30
     next
@@ -303,7 +303,7 @@ MultipleForms.add(:CINDERACE,{
   }
 })
 
-MultipleForms.add(:INTELLEON,{
+MultipleForms.add(:INTELEON,{
   "getGigantamaxForm"=>proc{|pokemon|
     next 30
     next

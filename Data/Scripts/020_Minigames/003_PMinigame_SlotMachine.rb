@@ -88,7 +88,7 @@ class SlotMachineScore < BitmapSprite
     @viewport=Viewport.new(x,y,70,22)
     @viewport.z=99999
     super(70,22,@viewport)
-    @numbers=AnimatedBitmap.new(_INTL("Graphics/Pictures/Slot Machine/numbers"))
+    @numbers=AnimatedBitmap.new("Graphics/Pictures/Slot Machine/numbers")
     self.score=score
   end
 

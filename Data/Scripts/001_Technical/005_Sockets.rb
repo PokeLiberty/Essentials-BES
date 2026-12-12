@@ -554,7 +554,7 @@ def pbPostData(url, postdata, filename=nil, depth=0)
        valueString.gsub!(/[^a-zA-Z0-9_\.\-]/n) {|s| sprintf('%%%02x', s[0]) }
        next "#{keyString}=#{valueString}"
     }.join('&')
-    request="POST #{path} HTTP/1.1\nUser-Agent: #{userAgent}\nPragma: no-cache\nHost: #{host}\nProxy-Connection: Close\n"
+    request="POST #{path} HTTP/1.1\r\nUser-Agent: #{userAgent}\r\nPragma: no-cache\r\nHost: #{host}\r\nProxy-Connection: Close\r\n"
     request+="Content-Type: application/x-www-form-urlencoded\n"
     request+="Content-Length: #{body.length}\n"
     request+="\n"

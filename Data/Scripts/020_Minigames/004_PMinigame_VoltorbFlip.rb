@@ -412,7 +412,7 @@ class VoltorbFlip
     elsif Input.trigger?(Input::B)
       @sprites["curtain"].opacity=100
       if @points==0
-        if Kernel.pbConfirmMessage("¡No has encontrado ninguna Moneda! ¿Estás seguro que quieres salir?")
+        if Kernel.pbConfirmMessage(_INTL("¡No has encontrado ninguna Moneda! ¿Estás seguro que quieres salir?"))
           @sprites["curtain"].opacity=0
          pbShowAndDispose
           @quit=true

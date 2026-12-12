@@ -35,7 +35,7 @@ class TilePuzzleCursor < BitmapSprite
     @arrows=[]
     @selected=false
     @holding=false
-    @cursorbitmap=AnimatedBitmap.new(_INTL("Graphics/Pictures/Tile Puzzle/cursor"))
+    @cursorbitmap=AnimatedBitmap.new("Graphics/Pictures/Tile Puzzle/cursor")
     update
   end
 
@@ -152,7 +152,7 @@ class TilePuzzleScene
     else
       addBackgroundPlane(@sprites,"bg","Tile Puzzle/bg",@viewport)
     end
-    @tilebitmap=AnimatedBitmap.new(_INTL("Graphics/Pictures/Tile Puzzle/tiles#{@board}"))
+    @tilebitmap=AnimatedBitmap.new("Graphics/Pictures/Tile Puzzle/tiles#{@board}")
     @tilebitmap1=nil; @tilebitmap2=nil; @tilebitmap3=nil
     if pbResolveBitmap("Graphics/Pictures/Tile Puzzle/tiles#{@board}_1")
       @tilebitmap1=AnimatedBitmap.new("Graphics/Pictures/Tile Puzzle/tiles#{@board}_1")
