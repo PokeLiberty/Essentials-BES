@@ -393,11 +393,11 @@ module BitmapCache
           begin
             bm = BitmapWrapper.new(path)
           rescue
-            raise _INTL("Failed to load the bitmap located at: {1}",path) if !failsafe
+            raise _INTL("No se pudo cargar la imagen ubicada en: {1}",path) if !failsafe
             bm = BitmapWrapper.new(32,32)
           end
         rescue
-          raise _INTL("Failed to load the bitmap located at: {1}",path) if !failsafe
+          raise _INTL("No se pudo cargar la imagen ubicada en: {1}",path) if !failsafe
           bm = BitmapWrapper.new(32,32)
         end
       end

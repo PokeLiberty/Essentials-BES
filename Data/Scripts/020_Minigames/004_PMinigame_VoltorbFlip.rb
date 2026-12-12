@@ -369,8 +369,8 @@ class VoltorbFlip
       if count==0
         @sprites["curtain"].opacity=100
         Kernel.pbMessage(_INTL("\\me[Voltorb Flip Win]¡Mesa limpia!\\wtnp[40]"))
-#        Kernel.pbMessage(_INTL("You've found all of the hidden x2 and x3 cards."))
-#        Kernel.pbMessage(_INTL("This means you've found all the Coins in this game, so the game is now over."))
+#        Kernel.pbMessage(_INTL("Has encontrado todas las cartas ocultas x2 y x3."))
+#        Kernel.pbMessage(_INTL("Eso significa que has encontrado todas las Monedas de este juego, así que la partida ha terminado."))
         Kernel.pbMessage(_INTL("¡{1} ha recibido {2} fichas!",$Trainer.name,@points))
         # Update level text
         @sprites["level"].bitmap.clear

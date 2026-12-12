@@ -813,7 +813,7 @@ class TriadScreen
       for i in oppdeck
         card=getID(PBSpecies,i)
         if card<=0
-          @scene.pbDisplayPaused(_INTL("Opponent has an illegal card, \"{1}\".",i))
+          @scene.pbDisplayPaused(_INTL("El rival tiene una carta no válida, \"{1}\".",i))
           @scene.pbEndScene
           return 0
         end
@@ -1162,7 +1162,7 @@ def pbBuyTriads
             $PokemonGlobal.triads.pbStoreItem(item,quantity)
             $Trainer.money-=price
             moneyString=_INTL("${1}",$Trainer.money)
-            goldwindow.text=_INTL("Money:<br>{1}",moneyString)
+            goldwindow.text=_INTL("Dinero:<br>{1}",moneyString)
             Kernel.pbMessage(_INTL("¡Aquí tienes!<br>¡Gracias!"))
           end
         end

@@ -565,7 +565,7 @@ class SameSpeciesClause
   end
 
   def errorMessage
-    return _INTL("Pokémon can't be the same.")
+    return _INTL("Los Pokémon no pueden ser iguales.")
   end
 end
 
@@ -583,7 +583,7 @@ class SpeciesClause
   end
 
   def errorMessage
-    return _INTL("Pokémon can't be the same.")
+    return _INTL("Los Pokémon no pueden ser iguales.")
   end
 end
 
@@ -648,7 +648,7 @@ class ItemClause
   end
 
   def errorMessage
-    return _INTL("No identical hold items.")
+    return _INTL("No se permiten objetos equipados idénticos.")
   end
 end
 
@@ -698,7 +698,7 @@ class NicknameClause
   end
 
   def errorMessage
-    return _INTL("No identical nicknames.")
+    return _INTL("No se permiten apodos idénticos.")
   end
 end
 
@@ -923,19 +923,19 @@ class PokemonRuleSet
   # Pokemon in the team must be valid.
   def isValid?(team,error=nil)
     if team.length<self.minLength
-      error.push(_INTL("Choose a Pokémon.")) if error && self.minLength==1
-      error.push(_INTL("{1} Pokémon are needed.",self.minLength)) if error && self.minLength>1
+      error.push(_INTL("Elige un Pokémon.")) if error && self.minLength==1
+      error.push(_INTL("Se necesitan {1} Pokémon.",self.minLength)) if error && self.minLength>1
       return false
     elsif team.length>self.maxLength
-      error.push(_INTL("No more than {1} Pokémon may enter.",self.maxLength)) if error  
+      error.push(_INTL("No pueden entrar más de {1} Pokémon.",self.maxLength)) if error  
       return false
     end
     for pokemon in team
       if !isPokemonValid?(pokemon)
         if pokemon
-          error.push(_INTL("This team is not allowed.", pokemon.name)) if error
+          error.push(_INTL("Este equipo no está permitido.", pokemon.name)) if error
         else
-          error.push(_INTL("{1} is not allowed.", pokemon.name)) if error
+          error.push(_INTL("{1} no está permitido.", pokemon.name)) if error
         end
         return false
       end
@@ -1231,7 +1231,7 @@ class StandardCup < StandardRules
   end
 
   def name
-    return _INTL("STANDARD Cup")
+    return _INTL("Copa ESTÁNDAR")
   end
 end
 
@@ -1243,7 +1243,7 @@ class DoubleCup < StandardRules
   end
 
   def name
-    return _INTL("DOUBLE Cup")
+    return _INTL("Copa DOBLE")
   end
 end
 
@@ -1263,7 +1263,7 @@ class FancyCup < PokemonRuleSet
   end
 
   def name
-    return _INTL("FANCY Cup")
+    return _INTL("Copa FANCY")
   end
 end
 
@@ -1280,7 +1280,7 @@ class LittleCup < PokemonRuleSet
   end
 
   def name
-    return _INTL("LITTLE Cup")
+    return _INTL("Copa PEQUEÑA")
   end
 end
 
@@ -1297,7 +1297,7 @@ class LightCup < PokemonRuleSet
     addPokemonRule(ItemClause.new)
   end
   def name
-    return _INTL("LIGHT Cup")
+    return _INTL("Copa LIGHT")
   end
 end
 

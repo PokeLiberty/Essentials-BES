@@ -463,7 +463,7 @@ class PokemonOptionScene
         description = _INTL(hash["description"])
       end
     else
-      description = _INTL("Close the screen.")
+      description = _INTL("Cerrar la pantalla.")
     end
     @sprites["textbox"].text = description
   end

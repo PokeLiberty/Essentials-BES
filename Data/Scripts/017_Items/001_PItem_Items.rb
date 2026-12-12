@@ -829,42 +829,42 @@ end
 def pbGiveItemToPokemon(item,pokemon,scene,pkmnid=0)
   newitemname = PBItems.getName(item)
   if pokemon.egg?
-    scene.pbDisplay(_INTL("Eggs can't hold items."))
+    scene.pbDisplay(_INTL("Los Huevos no pueden llevar objetos."))
     return false
   elsif pokemon.mail
-    scene.pbDisplay(_INTL("{1}'s mail must be removed before giving it an item.",pokemon.name))
+    scene.pbDisplay(_INTL("Hay que quitar la carta de {1} antes de darle un objeto.",pokemon.name))
     return false if !pbTakeItemFromPokemon(pokemon,scene)
   end
   if pokemon.hasItem?
     olditemname = PBItems.getName(pokemon.item)
     if isConst?(pokemon.item,PBItems,:LEFTOVERS)
-      scene.pbDisplay(_INTL("{1} is already holding some {2}.\1",pokemon.name,olditemname))
+      scene.pbDisplay(_INTL("{1} ya lleva {2}.\1",pokemon.name,olditemname))
     elsif ['a','e','i','o','u'].include?(newitemname[0,1].downcase)
-      scene.pbDisplay(_INTL("{1} is already holding an {2}.\1",pokemon.name,olditemname))
+      scene.pbDisplay(_INTL("{1} ya lleva un {2}.\1",pokemon.name,olditemname))
     else
-      scene.pbDisplay(_INTL("{1} is already holding a {2}.\1",pokemon.name,olditemname))
+      scene.pbDisplay(_INTL("{1} ya lleva un {2}.\1",pokemon.name,olditemname))
     end
-    if scene.pbConfirm(_INTL("Would you like to switch the two items?"))
+    if scene.pbConfirm(_INTL("¿Quieres intercambiar los dos objetos?"))
       $PokemonBag.pbDeleteItem(item)
       if !$PokemonBag.pbStoreItem(pokemon.item)
         if !$PokemonBag.pbStoreItem(item)
-          raise _INTL("Could't re-store deleted item in Bag somehow")
+          raise _INTL("No se pudo volver a guardar el objeto eliminado en la Mochila.")
         end
-        scene.pbDisplay(_INTL("The Bag is full. The Pokémon's item could not be removed."))
+        scene.pbDisplay(_INTL("La Mochila está llena. No se pudo quitar el objeto del Pokémon."))
       else
         if pbIsMail?(item)
           if pbWriteMail(item,pokemon,pkmnid,scene)
             pokemon.setItem(item)
-            scene.pbDisplay(_INTL("Took the {1} from {2} and gave it the {3}.",olditemname,pokemon.name,newitemname))
+            scene.pbDisplay(_INTL("Se quitó {1} de {2} y se le dio {3}.",olditemname,pokemon.name,newitemname))
             return true
           else
             if !$PokemonBag.pbStoreItem(item)
-              raise _INTL("Couldn't re-store deleted item in Bag somehow")
+              raise _INTL("No se pudo volver a guardar el objeto eliminado en la Mochila.")
             end
           end
         else
           pokemon.setItem(item)
-          scene.pbDisplay(_INTL("Took the {1} from {2} and gave it the {3}.",olditemname,pokemon.name,newitemname))
+          scene.pbDisplay(_INTL("Se quitó {1} de {2} y se le dio {3}.",olditemname,pokemon.name,newitemname))
           return true
         end
       end
@@ -873,7 +873,7 @@ def pbGiveItemToPokemon(item,pokemon,scene,pkmnid=0)
     if !pbIsMail?(item) || pbWriteMail(item,pokemon,pkmnid,scene)
       $PokemonBag.pbDeleteItem(item)
       pokemon.setItem(item)
-      scene.pbDisplay(_INTL("{1} is now holding the {2}.",pokemon.name,newitemname))
+      scene.pbDisplay(_INTL("{1} ahora lleva {2}.",pokemon.name,newitemname))
       return true
     end
   end
@@ -883,22 +883,22 @@ end
 def pbTakeItemFromPokemon(pokemon,scene)
   ret = false
   if !pokemon.hasItem?
-    scene.pbDisplay(_INTL("{1} isn't holding anything.",pokemon.name))
+    scene.pbDisplay(_INTL("{1} no lleva ningún objeto.",pokemon.name))
   elsif !$PokemonBag.pbCanStore?(pokemon.item)
-    scene.pbDisplay(_INTL("The Bag is full. The Pokémon's item could not be removed."))
+    scene.pbDisplay(_INTL("La Mochila está llena. No se pudo quitar el objeto del Pokémon."))
   elsif pokemon.mail
-    if scene.pbConfirm(_INTL("Save the removed mail in your PC?"))
+    if scene.pbConfirm(_INTL("¿Guardar la carta retirada en el PC?"))
       if !pbMoveToMailbox(pokemon)
-        scene.pbDisplay(_INTL("Your PC's Mailbox is full."))
+        scene.pbDisplay(_INTL("El buzón del PC está lleno."))
       else
-        scene.pbDisplay(_INTL("The mail was saved in your PC."))
+        scene.pbDisplay(_INTL("La carta se guardó en el PC."))
         pokemon.setItem(0)
         ret = true
       end
-    elsif scene.pbConfirm(_INTL("If the mail is removed, its message will be lost. OK?"))
+    elsif scene.pbConfirm(_INTL("Si se retira la carta, su mensaje se perderá. ¿Aceptar?"))
       $PokemonBag.pbStoreItem(pokemon.item)
       itemname = PBItems.getName(pokemon.item)
-      scene.pbDisplay(_INTL("Received the {1} from {2}.",itemname,pokemon.name))
+      scene.pbDisplay(_INTL("Se recibió {1} de {2}.",itemname,pokemon.name))
       pokemon.setItem(0)
       pokemon.mail = nil
       ret = true
@@ -906,7 +906,7 @@ def pbTakeItemFromPokemon(pokemon,scene)
   else
     $PokemonBag.pbStoreItem(pokemon.item)
     itemname = PBItems.getName(pokemon.item)
-    scene.pbDisplay(_INTL("Received the {1} from {2}.",itemname,pokemon.name))
+    scene.pbDisplay(_INTL("Se recibió {1} de {2}.",itemname,pokemon.name))
     pokemon.setItem(0)
     ret = true
   end

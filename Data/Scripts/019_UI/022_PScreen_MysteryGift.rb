@@ -32,12 +32,12 @@ def pbEditMysteryGift(type,item,id=0,giftname="")
   begin
     if type==0   # Pokémon
       commands=[_INTL("Regalo Misterioso"),
-                _INTL("Faraway place")]
+                _INTL("Lugar lejano")]
       commands.push(item.obtainText) if item.obtainText && item.obtainText!=""
       commands.push(_INTL("[Personalizado]"))
       loop do
         command=Kernel.pbMessage(
-           _INTL("Choose a phrase to be where the gift Pokémon was obtained from."),commands)
+           _INTL("Elige una frase para indicar de dónde se obtuvo el Pokémon regalo."),commands)
         if command>=0 && command<commands.length-1
           item.obtainText=commands[command]
           break

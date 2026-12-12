@@ -1954,8 +1954,8 @@ def Kernel.pbItemBall(item,quantity=1)
     else
       Kernel.pbMessage(_INTL("\\se[ItemGet]¡{1} ha encontrado un \\c[1]{2}\\c[0]!\\wtnp[30]",$Trainer.name,itemname))
     end
-    Kernel.pbMessage(_INTL("{1} puso \\c[1]{2}\\c[0]<br>en el bolsillo <icon=bagPocket#{pocket}>\\c[1]{3}\\c[0].",
-       $Trainer.name,itemname,PokemonBag.pocketNames()[pocket]))
+    Kernel.pbMessage(_INTL("{1} puso \\c[1]{2}\\c[0]<br>en el bolsillo <icon=bagPocket{4}>\\c[1]{3}\\c[0].",
+       $Trainer.name,itemname,PokemonBag.pocketNames()[pocket],pocket))
     return true
   else   # No se puede agregar el objeto
     if $ItemData[item][ITEMUSE]==3 || $ItemData[item][ITEMUSE]==4
@@ -1990,8 +1990,8 @@ def Kernel.pbReceiveItem(item,quantity=1)
     Kernel.pbMessage(_INTL("\\se[ItemGet]¡Has obtenido \\c[1]{1}\\c[0]!\\wtnp[30]",itemname))
   end
   if $PokemonBag.pbStoreItem(item,quantity)   # Si el objeto puede ser agregado
-    Kernel.pbMessage(_INTL("{1} puso \\c[1]{2}\\c[0]<br>en el bolsillo <icon=bagPocket#{pocket}>\\c[1]{3}\\c[0].",
-       $Trainer.name,itemname,PokemonBag.pocketNames()[pocket]))
+    Kernel.pbMessage(_INTL("{1} puso \\c[1]{2}\\c[0]<br>en el bolsillo <icon=bagPocket{4}>\\c[1]{3}\\c[0].",
+       $Trainer.name,itemname,PokemonBag.pocketNames()[pocket],pocket))
     return true
   end
   return false   # No se puede agregar el objeto

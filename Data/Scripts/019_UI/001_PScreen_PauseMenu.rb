@@ -107,8 +107,8 @@ class PokemonMenu
   def pbStartPokemonMenu
     if !$Trainer
       if $DEBUG
-        Kernel.pbMessage(_INTL("The player trainer was not defined, so the pause menu can't be displayed."))
-        Kernel.pbMessage(_INTL("Please see the documentation to learn how to set up the trainer player."))
+        Kernel.pbMessage(_INTL("No se ha definido el entrenador del jugador, así que no se puede mostrar el menú de pausa."))
+        Kernel.pbMessage(_INTL("Consulta la documentación para aprender a configurar el entrenador del jugador."))
       end
       return
     end

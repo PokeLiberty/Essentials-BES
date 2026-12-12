@@ -498,8 +498,8 @@ p berryData if Input.trigger?(Input::CTRL)
           Kernel.pbMessage(_INTL("Has cosechado una baya del arbusto de {1}.\\wtnp[30]",itemname))
         end
       end
-      Kernel.pbMessage(_INTL("{1} ha metido la cosecha de {2} en el Bolsillo de <icon=bagPocket#{BERRYPOCKET}>\\c[1]Bayas\\c[0] de la Mochila.\1",
-         $Trainer.name,itemname))
+      Kernel.pbMessage(_INTL("{1} ha metido la cosecha de {2} en el Bolsillo de <icon=bagPocket{3}>\\c[1]Bayas\\c[0] de la Mochila.\1",
+         $Trainer.name,itemname,BERRYPOCKET))
       if !SHORTER_SYSTEM_TEXTS
         if NEWBERRYPLANTS
           Kernel.pbMessage(_INTL("El suelo se ha vuelto blando y fértil de nuevo.\1"))
@@ -568,8 +568,8 @@ def pbPickBerry(berry,qty=1)
         Kernel.pbMessage(_INTL("Has cosechado una baya del arbusto de {1}.\\wtnp[30]",itemname))
       end
     end
-    Kernel.pbMessage(_INTL("{1} ha metido la cosecha de {2} en el Bolsillo de <icon=bagPocket#{pocket}>\\c[1]Bayas\\c[0] de la Mochila.\1",
-       $Trainer.name,itemname))
+    Kernel.pbMessage(_INTL("{1} ha metido la cosecha de {2} en el Bolsillo de <icon=bagPocket{3}>\\c[1]Bayas\\c[0] de la Mochila.\1",
+       $Trainer.name,itemname,pocket))
     if !SHORTER_SYSTEM_TEXTS
       if NEWBERRYPLANTS
         Kernel.pbMessage(_INTL("El suelo se ha vuelto blando y fértil de nuevo.\1"))

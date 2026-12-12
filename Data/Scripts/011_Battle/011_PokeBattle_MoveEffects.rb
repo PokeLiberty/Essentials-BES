@@ -8734,7 +8734,7 @@ class PokeBattle_Move_113 < PokeBattle_Move
       attacker.effects[PBEffects::Stockpile]=0
       attacker.effects[PBEffects::StockpileDef]=0
       attacker.effects[PBEffects::StockpileSpDef]=0
-      @battle.pbDisplay(_INTL("{1}'s stockpiled effect wore off!",attacker.pbThis))
+      @battle.pbDisplay(_INTL("¡El efecto acumulado de {1} se ha agotado!",attacker.pbThis))
     end
   end
 end
@@ -9149,11 +9149,11 @@ class PokeBattle_Move_124 < PokeBattle_Move
   def pbEffect(attacker,opponent,hitnum=0,alltargets=nil,showanimation=true)
     if @battle.field.effects[PBEffects::WonderRoom]>0
       @battle.field.effects[PBEffects::WonderRoom]=0
-      @battle.pbDisplay(_INTL("Wonder Room wore off, and the Defense and Sp. Def stats returned to normal!"))
+      @battle.pbDisplay(_INTL("¡La Sala Extraña ha terminado y las estadísticas de Defensa y Defensa Especial han vuelto a la normalidad!"))
     else
       pbShowAnimation(@id,attacker,nil,hitnum,alltargets,showanimation)
       @battle.field.effects[PBEffects::WonderRoom]=5
-      @battle.pbDisplay(_INTL("It created a bizarre area in which the Defense and Sp. Def stats are swapped!"))
+      @battle.pbDisplay(_INTL("¡Se ha creado un área extraña en la que las estadísticas de Defensa y Defensa Especial se intercambian!"))
     end
     return 0
   end
@@ -11523,7 +11523,7 @@ class PokeBattle_Move_1A1 < PokeBattle_Move
   def pbEffect(attacker,opponent,hitnum=0,alltargets=nil,showanimation=true)
     if opponent.effects[PBEffects::CorrosiveGas] || opponent.hasWorkingAbility(:STICKYHOLD) ||
        @battle.pbIsUnlosableItem(opponent,opponent.item) || opponent.item == 0
-#      @battle.pbDisplay(_INTL("But it failed!"))
+#      @battle.pbDisplay(_INTL("¡Pero falló!"))
       return -1
     end
     pbShowAnimation(@id,attacker,opponent,hitnum,alltargets,showanimation)

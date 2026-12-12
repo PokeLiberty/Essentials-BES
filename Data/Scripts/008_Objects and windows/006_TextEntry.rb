@@ -1379,9 +1379,9 @@ end
 #===============================================================================
 class PokemonEntryScene2
   @@Characters=[
-     [pbUTF8Chars("ABCDEFGHIJ ,."+"KLMNOPQRST '-"+"UVWXYZ     ♂♀"+"             "+"0123456789   "),_INTL("UPPER")],
-     [pbUTF8Chars("abcdefghij ,."+"klmnopqrst '-"+"uvwxyz     ♂♀"+"             "+"0123456789   "),_INTL("lower")],
-     [pbUTF8Chars(",.:;!?   ♂♀  "+"\"'()<>[]     "+"~@#%*&$      "+"+-=^_/\\|     "+"             "),_INTL("other")],
+     [pbUTF8Chars("ABCDEFGHIJ ,."+"KLMNOPQRST '-"+"UVWXYZ     ♂♀"+"             "+"0123456789   "),_INTL("MAYÚSCULAS")],
+     [pbUTF8Chars("abcdefghij ,."+"klmnopqrst '-"+"uvwxyz     ♂♀"+"             "+"0123456789   "),_INTL("minúsculas")],
+     [pbUTF8Chars(",.:;!?   ♂♀  "+"\"'()<>[]     "+"~@#%*&$      "+"+-=^_/\\|     "+"             "),_INTL("otros")],
   ]
   ROWS=13
   COLUMNS=5
@@ -1931,7 +1931,7 @@ end
 class Interpreter
   def command_303
     if $Trainer
-      $Trainer.name=pbEnterPlayerName(_INTL("Your name?"),1,@parameters[1],$Trainer.name)
+      $Trainer.name=pbEnterPlayerName(_INTL("¿Tu nombre?"),1,@parameters[1],$Trainer.name)
       return true
     end
     if $game_actors && $data_actors && $data_actors[@parameters[0]] != nil
@@ -1942,7 +1942,7 @@ class Interpreter
          sscene=PokemonEntryScene.new
          sscreen=PokemonEntry.new(sscene)
          $game_actors[@parameters[0]].name=sscreen.pbStartScreen(
-            _INTL("Enter {1}'s name.",$game_actors[@parameters[0]].name),
+            _INTL("Introduce el nombre de {1}.",$game_actors[@parameters[0]].name),
             1,@parameters[1],$game_actors[@parameters[0]].name)
       }
     end
@@ -1955,7 +1955,7 @@ end
 class Game_Interpreter
   def command_303
     if $Trainer
-       $Trainer.name=pbEnterPlayerName(_INTL("Your name?"),1,
+       $Trainer.name=pbEnterPlayerName(_INTL("¿Tu nombre?"),1,
           @params[1],$Trainer.name)
       return true
     end
@@ -1966,7 +1966,7 @@ class Game_Interpreter
          sscene=PokemonEntryScene.new
          sscreen=PokemonEntry.new(sscene)
          $game_actors[@params[0]].name=sscreen.pbStartScreen(
-            _INTL("Enter {1}'s name.",$game_actors[@params[0]].name),
+            _INTL("Introduce el nombre de {1}.",$game_actors[@params[0]].name),
             1,@params[1],$game_actors[@params[0]].name)
       }
     end

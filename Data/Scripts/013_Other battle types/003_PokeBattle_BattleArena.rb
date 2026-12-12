@@ -205,11 +205,11 @@ class PokeBattle_Scene
        [battler1.name,64,0,2,Color.new(248,0,0),Color.new(208,208,200)],
        [_INTL("VS"),144,0,2,Color.new(72,72,72),Color.new(208,208,200)],
        [battler2.name,224,0,2,Color.new(72,72,72),Color.new(208,208,200)],
-       [_INTL("Mind"),144,48,2,Color.new(72,72,72),Color.new(208,208,200)],
-       [_INTL("Skill"),144,80,2,Color.new(72,72,72),Color.new(208,208,200)],
-       [_INTL("Body"),144,112,2,Color.new(72,72,72),Color.new(208,208,200)],
+       [_INTL("Mente"),144,48,2,Color.new(72,72,72),Color.new(208,208,200)],
+       [_INTL("Técnica"),144,80,2,Color.new(72,72,72),Color.new(208,208,200)],
+       [_INTL("Cuerpo"),144,112,2,Color.new(72,72,72),Color.new(208,208,200)],
        [sprintf("%d",total1),64,160,2,Color.new(72,72,72),Color.new(208,208,200)],
-       [_INTL("Judgment"),144,160,2,Color.new(72,72,72),Color.new(208,208,200)],
+       [_INTL("Juicio"),144,160,2,Color.new(72,72,72),Color.new(208,208,200)],
        [sprintf("%d",total2),224,160,2,Color.new(72,72,72),Color.new(208,208,200)]
     ]
     pbDrawTextPositions(window.contents,textpos)
@@ -283,16 +283,16 @@ class PokeBattle_Scene
       end
       if total1==total2
         Kernel.pbMessageDisplay(msgwindow,
-           _INTL("REFEREE: Judgment: {1} to {2}!<br>We have a draw!\\wtnp[40]",total1,total2)) { 
+           _INTL("ÁRBITRO: Juicio: {1} a {2}!<br>¡Es un empate!\\wtnp[40]",total1,total2)) { 
           pbUpdate; dimmingvp.update; infowindow.update }
       elsif total1>total2
         Kernel.pbMessageDisplay(msgwindow,
-           _INTL("REFEREE: Judgment: {1} to {2}!<br>The winner is {3}'s {4}!\\wtnp[40]",
+           _INTL("ÁRBITRO: Juicio: {1} a {2}!<br>¡El ganador es el {4} de {3}!\\wtnp[40]",
            total1,total2,@battle.pbGetOwner(battler1.index).name,battler1.name)) { 
            pbUpdate; dimmingvp.update; infowindow.update }
       else
         Kernel.pbMessageDisplay(msgwindow,
-           _INTL("REFEREE: Judgment: {1} to {2}!<br>The winner is {3}!\\wtnp[40]",
+           _INTL("ÁRBITRO: Juicio: {1} a {2}!<br>¡El ganador es {3}!\\wtnp[40]",
            total1,total2,battler2.name)) { 
            pbUpdate; dimmingvp.update; infowindow.update }
       end

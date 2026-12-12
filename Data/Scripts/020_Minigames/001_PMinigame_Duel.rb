@@ -184,14 +184,14 @@ class PokemonDuel
       Kernel.pbMessage(_INTL("{1}: {2}",opponent.name,speeches[action*3+rand(3)]))
       command=rand(4)
       list=[
-         _INTL("DEFEND"),
-         _INTL("PRECISE ATTACK"),
-         _INTL("FIERCE ATTACK")
+         _INTL("DEFENDER"),
+         _INTL("ATAQUE PRECISO"),
+         _INTL("ATAQUE FEROZ")
       ]
       if !@special[0]
-        list.push(_INTL("SPECIAL ATTACK"))
+        list.push(_INTL("ATAQUE ESPECIAL"))
       end
-      command=Kernel.pbMessage(_INTL("Choose a command."),list,0)
+      command=Kernel.pbMessage(_INTL("Elige un comando."),list,0)
       if command==3
         @special[0]=true
       end
@@ -209,7 +209,7 @@ class PokemonDuel
            PBMoveRoute::ScriptAsync,"moveLeft90"
         ])
         pbWait(10*2)
-        Kernel.pbMessage(_INTL("You study each other's movements..."))
+        Kernel.pbMessage(_INTL("Os estudiáis mutuamente los movimientos..."))
       elsif action==0 && command==1
         pbMoveRoute($game_player,[
            PBMoveRoute::ChangeSpeed,4, 
@@ -223,7 +223,7 @@ class PokemonDuel
            PBMoveRoute::Backward
         ])
         @hp[1]-=1
-        Kernel.pbMessage(_INTL("Your attack was not blocked!"))
+        Kernel.pbMessage(_INTL("¡Tu ataque no fue bloqueado!"))
       elsif action==0 && command==2
         pbMoveRoute($game_player,[
            PBMoveRoute::ChangeSpeed,4, 
@@ -238,7 +238,7 @@ class PokemonDuel
         pbMoveRoute(event,[
            PBMoveRoute::ChangeSpeed,2, 
            PBMoveRoute::Forward])   
-        Kernel.pbMessage(_INTL("Your attack was evaded!"))
+        Kernel.pbMessage(_INTL("¡Tu ataque fue esquivado!"))
       elsif (action==0 || action==1 || action==2) && command==3
         pbMoveRoute($game_player,[
         PBMoveRoute::ChangeSpeed,4, 
@@ -258,7 +258,7 @@ class PokemonDuel
            PBMoveRoute::ChangeSpeed,2, 
            PBMoveRoute::Forward])
         @hp[1]-=3
-        Kernel.pbMessage(_INTL("You pierce through the opponent's defenses!"))
+        Kernel.pbMessage(_INTL("¡Atraviesas las defensas del rival!"))
       elsif action==1 && command==0
         pbMoveRoute(event,[
            PBMoveRoute::ChangeSpeed,4, 
@@ -272,7 +272,7 @@ class PokemonDuel
            PBMoveRoute::Backward
         ])
         @hp[0]-=1
-        Kernel.pbMessage(_INTL("You fail to block the opponent's attack!"))
+        Kernel.pbMessage(_INTL("¡No logras bloquear el ataque del rival!"))
       elsif action==1 && command==1
         pbMoveRoute($game_player,[
            PBMoveRoute::ChangeSpeed,4, 
@@ -289,7 +289,7 @@ class PokemonDuel
         pbMoveRoute($game_player,[PBMoveRoute::Forward])
         pbWait(12*2)
         pbMoveRoute($game_player,[PBMoveRoute::Backward])
-        Kernel.pbMessage(_INTL("You cross blades with the opponent!"))
+        Kernel.pbMessage(_INTL("¡Chocas espadas con el rival!"))
       elsif (action==1 && command==2) ||
             (action==2 && command==1) ||
             (action==2 && command==2)
@@ -317,7 +317,7 @@ class PokemonDuel
         pbMoveRoute($game_player,[PBMoveRoute::Forward])
         @hp[0]-=action # Enemy action
         @hp[1]-=command # Player command
-        Kernel.pbMessage(_INTL("You hit each other!"))
+        Kernel.pbMessage(_INTL("¡Os golpeáis mutuamente!"))
       elsif action==2 && command==0
         pbMoveRoute(event,[
            PBMoveRoute::ChangeSpeed,4, 
@@ -332,7 +332,7 @@ class PokemonDuel
         pbMoveRoute(event,[
            PBMoveRoute::ChangeSpeed,2, 
            PBMoveRoute::Backward])   
-        Kernel.pbMessage(_INTL("You evade the opponent's attack!"))
+        Kernel.pbMessage(_INTL("¡Esquivas el ataque del rival!"))
       elsif action==3 && (command==0 || command==1 || command==2)
         pbMoveRoute(event,[
            PBMoveRoute::ChangeSpeed,4, 
@@ -352,7 +352,7 @@ class PokemonDuel
            PBMoveRoute::ChangeSpeed,2, 
            PBMoveRoute::Backward])
         @hp[0]-=3
-        Kernel.pbMessage(_INTL("The opponent pierces through your defenses!"))
+        Kernel.pbMessage(_INTL("¡El rival atraviesa tus defensas!"))
       elsif action==3 && command==3
         pbMoveRoute($game_player,[PBMoveRoute::Backward])
         pbMoveRoute($game_player,[
@@ -381,7 +381,7 @@ class PokemonDuel
         pbMoveRoute($game_player,[PBMoveRoute::Forward])
         @hp[0]-=4
         @hp[1]-=4
-        Kernel.pbMessage(_INTL("Your special attacks collide!"))
+        Kernel.pbMessage(_INTL("¡Vuestros ataques especiales chocan!"))
       end
     end
     pbEndDuel

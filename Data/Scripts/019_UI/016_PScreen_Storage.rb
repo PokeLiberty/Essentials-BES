@@ -75,9 +75,9 @@ class PokemonStorage
        _INTL("Playa"),_INTL("Mar"),_INTL("Río"),_INTL("Cielo"),
        _INTL("Centro Pokémon"),_INTL("Máquina"),_INTL("Losas"),_INTL("Sencillo"),
        # Special wallpapers
-       _INTL("Espacio"),_INTL("Backyard"),_INTL("Nostalgico 1"),_INTL("Torchic"),
+       _INTL("Espacio"),_INTL("Patio"),_INTL("Nostalgico 1"),_INTL("Torchic"),
        _INTL("Trio 1"),_INTL("PikaPika 1"),_INTL("Leyenda 1"),_INTL("Equipo Galaxia 1"),
-       _INTL("Distorsión"),_INTL("Concurso"),_INTL("Nostalgic 2"),_INTL("Croagunk"),
+       _INTL("Distorsión"),_INTL("Concurso"),_INTL("Nostalgico 2"),_INTL("Croagunk"),
        _INTL("Trio 2"),_INTL("PikaPika 2"),_INTL("Leyenda 2"),_INTL("Equipo Galaxia 2"),
        _INTL("Corazón"),_INTL("Plata"),_INTL("Hermano Mayor"),_INTL("Pokéathlon"),
        _INTL("Trio 3"),_INTL("Pikoreja"),_INTL("Chica Kimono"),_INTL("Rocket")
@@ -262,14 +262,14 @@ class RegionalStorage
 
   def getCurrentStorage
     if !$game_map
-      raise _INTL("The player is not on a map, so the region could not be determined.")
+      raise _INTL("El jugador no está en un mapa, así que no se pudo determinar la región.")
     end
     if @lastmap!=$game_map.map_id
       @rgnmap = pbGetCurrentRegion # may access file IO, so caching result
       @lastmap = $game_map.map_id
     end
     if @rgnmap<0
-      raise _INTL("The current map has no region set. Please set the MapPosition metadata setting for this map.")
+      raise _INTL("El mapa actual no tiene región asignada. Configura el ajuste MapPosition de los metadatos de este mapa.")
     end
     if !@storages[@rgnmap]
       @storages[@rgnmap] = PokemonStorage.new
@@ -2207,7 +2207,7 @@ class PokemonStorageScreen
     box = selected[0]
     index = selected[1]
     if !@storage[box,index]
-      raise _INTL("Position {1},{2} is empty...",box,index)
+      raise _INTL("Posición {1},{2} está vacía...",box,index)
     end
     if box==-1 && pbAble?(@storage[box,index]) && pbAbleCount<=1 && !pbAble?(@heldpkmn)
       pbDisplay(_INTL("¡Ése es tu último Pokémon!"))
