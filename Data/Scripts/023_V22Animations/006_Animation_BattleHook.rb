@@ -104,7 +104,7 @@ module AnimV22Battle
 
   # Referencia para partículas de pantalla (foreground/midground/background): el battler
   # con mayor z en v22 y su z real en BES. Así quedan por encima de todos los battlers.
-  def self.battler_ref(scene)
+  def self.battler_ref(scene, want_max = true)
     best_v22 = nil
     best_z = nil
     (0..3).each do |i|
@@ -112,7 +112,7 @@ module AnimV22Battle
       next if !sp || !sp.respond_to?(:z)
       v = AnimationPlayer::Helper.get_z_focus({ :focus => :user }, i, i)
       next if !v.is_a?(Numeric)
-      if best_v22.nil? || v > best_v22
+      if best_v22.nil? || (want_max ? v > best_v22 : v < best_v22)
         best_v22 = v
         best_z = sp.z
       end
@@ -153,7 +153,8 @@ module AnimV22Battle
         priority = -priority if ps.foe_invert_z
         v22_z = v22_z_for(ps, uidx, owner_idx, priority)
         if screen
-          ref_v22, ref_z = battler_ref(scene)
+          front = (ps.focus_kind != :background)
+          ref_v22, ref_z = battler_ref(scene, front)
           next if !ref_v22
           base_z = ref_z + z_steps(v22_z - ref_v22)
         else
@@ -228,12 +229,10 @@ module AnimV22Battle
 
     targets = target ? [target] : nil
     saved = {}
-    pos_before = {}
     [user, target].each do |b|
       next if !b
       sprite = scene.sprites["pokemon#{b.index}"]
       saved[b.index] = AnimV22Battle.snapshot(sprite)
-      pos_before[b.index] = [sprite.x, sprite.y, sprite.ox, sprite.oy] if sprite
       AnimV22Battle.set_base_color(sprite)
       AnimV22Battle.anchor_to_feet(sprite)
       AnimV22Battle.set_focus_sprite(b.index, sprite)
@@ -272,35 +271,12 @@ module AnimV22Battle
       ok = false
       log_battle(anim.move, "ERROR #{e.class}: #{e.message}", e.backtrace)
     end
-    log_battle(anim.move, "v22 OK (#{anim.move} v#{anim.version} #{anim.type})", nil) if ok
-    # Diagnostico: color del battler del usuario antes y despues de restaurar.
-    if anim && (sp = scene.sprites["pokemon#{user.index}"] rescue nil) && sp.respond_to?(:color)
-      c = sp.color
-      #log_battle(anim.move, "color antes de restaurar #{c.red},#{c.green},#{c.blue},#{c.alpha}", nil) if c
-    end
     # Restaurar el estado de cada battler (posición, z, zoom, color...), también tras un error
     saved.each_pair do |index, state|
-      s = scene.sprites["pokemon#{index}"]
-      before = AnimV22Battle.color_text(s ? s.color : nil)
-      AnimV22Battle.restore(s, state)
-      after = AnimV22Battle.color_text(s ? s.color : nil)
-      #AnimV22Battle.log_battle(anim.move, "color battler #{index}: antes #{before}, guardado #{AnimV22Battle.color_text(state[:color])}, despues #{after}", nil)
-    end
-    # Diagnostico: avisa si el battler no ha vuelto exactamente a su posicion inicial.
-    pos_before.each_pair do |index, pb|
-      sp = scene.sprites["pokemon#{index}"]
-      next if !sp
-      pa = [sp.x, sp.y, sp.ox, sp.oy]
-      if pa != pb
-        #AnimV22Battle.log_battle(anim.move, "DESPLAZAMIENTO battler #{index}: antes #{pb.inspect} despues #{pa.inspect}", nil)
-      end
+      AnimV22Battle.restore(scene.sprites["pokemon#{index}"], state)
     end
     AnimV22Battle.clear_base_colors
     AnimV22Battle.clear_focus_sprites
-    if user && (sp = scene.sprites["pokemon#{user.index}"] rescue nil) && sp.respond_to?(:color) && sp.color
-      c = sp.color
-      #log_battle(anim.move, "color tras restaurar #{c.red},#{c.green},#{c.blue},#{c.alpha}", nil)
-    end
     hidden.each { |w| w.visible = true }
     scene.pbToggleDataboxes(true) if databoxes
     return ok
@@ -366,6 +342,9 @@ module AnimV22Mask
   @overlays = {}
   @sizes = {}
   @tiles = {}
+  @erasers = {}   # Caché persistente de siluetas: sobrevive a reset
+  @jobs = {}      # Cálculos de silueta en curso, troceados por frames
+  PREWARM_ROWS = 12
 
   def self.entry_for(sprite)
     id = sprite.object_id
@@ -420,17 +399,50 @@ module AnimV22Mask
   # Negro opaco donde el battler es transparente. Con mezcla aditiva no suma nada,
   # asi que recorta la mascara a la silueta sin recomponer pixel a pixel.
   def self.eraser_for(entry, bmp)
-    return entry[:eraser] if entry[:eraser] && entry[:bmp_id] == bmp.object_id
-    eraser = Bitmap.new(bmp.width, bmp.height)
+    key = [bmp.object_id, bmp.width, bmp.height]
+    cached = @erasers[key]
+    return cached if cached && !cached.disposed?
+    job = (@jobs[key] ||= start_job(bmp))
+    step_job(key, job, bmp.height)
+    return @erasers[key]
+  end
+
+  def self.start_job(bmp)
+    { :bmp => bmp, :eraser => Bitmap.new(bmp.width, bmp.height), :y => 0 }
+  end
+
+  def self.step_job(key, job, rows)
+    bmp = job[:bmp]
+    eraser = job[:eraser]
     black = Color.new(0, 0, 0, 255)
-    (0...bmp.height).each do |y|
-      (0...bmp.width).each do |x|
+    y = job[:y]
+    stop = [y + rows, bmp.height].min
+    while y < stop
+      x = 0
+      while x < bmp.width
         eraser.set_pixel(x, y, black) if bmp.get_pixel(x, y).alpha == 0
+        x += 1
       end
+      y += 1
     end
-    entry[:eraser] = eraser
-    entry[:bmp_id] = bmp.object_id
-    return eraser
+    job[:y] = stop
+    if stop >= bmp.height
+      @erasers[key] = eraser
+      @jobs.delete(key)
+    end
+  end
+
+  def self.prewarm(sprites)
+    return if !ENABLED || MODE == :rect || !sprites
+    sprites.each_pair do |name, s|
+      next if name.to_s !~ /\Apokemon\d+\z/
+      bmp = (s.bitmap rescue nil)
+      next if !bmp || bmp.disposed? || bmp.width <= 0 || bmp.height <= 0
+      key = [bmp.object_id, bmp.width, bmp.height]
+      next if @erasers[key]
+      job = (@jobs[key] ||= start_job(bmp))
+      step_job(key, job, PREWARM_ROWS)
+    end
   end
 
   def self.create_overlay(viewport, bmp, name)
@@ -490,20 +502,15 @@ module AnimV22Mask
       rescue
       end
     end
-    @entries.each_pair do |id, entry|
-      begin
-        entry[:eraser].dispose if entry[:eraser] && !entry[:eraser].disposed?
-      rescue
-      end
-    end
-    @tiles.each_pair do |key, tile|
-      begin
-        tile.dispose if tile && !tile.disposed?
-      rescue
-      end
-    end
     @overlays = {}
     @entries = {}
-    @tiles = {}
+  end
+end
+
+class PokeBattle_Scene
+  alias v22mask_prewarm_graphics_update pbGraphicsUpdate
+  def pbGraphicsUpdate
+    v22mask_prewarm_graphics_update
+    AnimV22Mask.prewarm(@sprites)
   end
 end
