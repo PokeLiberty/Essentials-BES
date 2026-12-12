@@ -17,7 +17,7 @@ class PokeBattle_Trainer
   attr_accessor(:language)
 
   def trainerTypeName   # Name of this trainer type (localized)
-    return PBTrainers.getName(@trainertype) rescue _INTL("PkMn Trainer")
+    return PBTrainers.getName(@trainertype) rescue _INTL("Entrenador PkMn")
   end
 
   def fullname

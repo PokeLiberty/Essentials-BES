@@ -759,9 +759,9 @@ class PokeBattle_Battle
       end
     end
     # Add your own Mega objects for particular trainer types here
-#    if isConst?(pbGetOwner(battlerIndex).trainertype,PBTrainers,:BUGCATCHER)
-#      return _INTL("Mega Net")
-#    end
+    if isConst?(pbGetOwner(battlerIndex).trainertype,PBTrainers,:BUGCATCHER)
+      return _INTL("Mega Red")
+    end
     return _INTL("Mega Aro")
   end
 

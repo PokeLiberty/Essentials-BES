@@ -801,7 +801,7 @@ class PokemonBagScreen
            pbDisplayMail(PokemonMail.new(item,"",""))
         }
       elsif cmdRegister>=0 && command==cmdRegister # Register key item
-        registerCommands = Input::ITEMKEYSNAMES + [_INTL("Back")]
+        registerCommands = Input::ITEMKEYSNAMES + [_INTL("Atrás")]
         registerCommand = @scene.pbShowCommands(
             _INTL("Escoge una tecla.",itemname),registerCommands)
         @bag.pbRegisterKeyItem(item,registerCommand) if registerCommand!=-1 && registerCommand!=registerCommands.size

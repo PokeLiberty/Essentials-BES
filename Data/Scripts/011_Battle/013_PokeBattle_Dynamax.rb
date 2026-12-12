@@ -97,7 +97,7 @@ class PokeBattle_Battler
       pbUnMaxMove(true)
       @battle.scene.pbChangePokemon(self, @pokemon)
       @battle.scene.pbHPChanged(self,totalhp) if !isFainted?
-      @battle.pbDisplay(_INTL("{1}'s {2} energy left its body!",pbThis,text))
+      @battle.pbDisplay(_INTL("¡La energía {2} de {1} ha salido de su cuerpo!",pbThis,text))
       @battle.scene.pbRefresh
       @battle.pbCommonAnimation("UnDynamaxAnimation2Here",self,nil)
       @battle.scene.pbToggleDataboxes if PokeBattle_SceneConstants::HIDE_DATABOXES_DURING_MOVES

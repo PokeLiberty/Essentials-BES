@@ -286,7 +286,7 @@ class PokeBattle_BugContestBattle < PokeBattle_Battle
 
   def pbCommandMenu(i)
     return @scene.pbCommandMenuEx(i,[
-       _INTL("Compet Balls: {1}",@ballcount),
+       _INTL("Competi Balls: {1}",@ballcount),
        _INTL("Luchar"),
        _INTL("Ball"),
        _INTL("Pokémon"),

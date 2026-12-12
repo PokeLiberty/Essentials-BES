@@ -160,7 +160,7 @@ class PokemonMenu
                              pbBugContestState.lastPokemon.level,
                              pbBugContestState.ballcount)
       else
-        contest_info = _INTL("Capturado: None\nBalls: {1}", pbBugContestState.ballcount)
+        contest_info = _INTL("Capturado: Ninguno\nBalls: {1}", pbBugContestState.ballcount)
       end
       return @scene.pbShowInfo(contest_info)
     end
