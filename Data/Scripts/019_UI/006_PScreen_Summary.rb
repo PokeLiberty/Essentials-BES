@@ -363,11 +363,12 @@ class PokemonSummaryScene
   def drawPageData
     overlay = @sprites["overlay"].bitmap
     memo = ""
-    
+    textpos = []
+
     amistad=@pokemon.happiness/44
     amistad=amistad.floor
     if EXPANDED_SUMMARY_INFO
-      textpos=[[_INTL("Amistad:"),256+8,334,0,@base2,@shadow2]]
+      textpos.push([_INTL("Amistad:"),256+8,334,0,@base2,@shadow2])
       nivelamistad=Rect.new(0,amistad*18,128,18)
       overlay.blt(356,334+8,@amistadbitmap.bitmap,nivelamistad)
     end
