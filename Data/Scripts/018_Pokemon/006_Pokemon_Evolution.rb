@@ -1166,13 +1166,12 @@ def pbGetEvolutionForm(pokemon,newspecies)
     return 1 if PBDayNight.isNight?
     return 0
   end
+  # 2. Región actual
   regions = pbEvoLookup(REGIONAL_EVO_FORMS, newspecies)
-  return 0 if !regions
-  # 2. Herencia: si la forma actual existe en la especie nueva, se conserva
-  return pokemon.form if regions.values.include?(pokemon.form)
-  # 3. Región actual
-  region = pbCurrentRegion
-  return regions[region] if region && regions[region]
-  # 4. Forma base
-  return 0
+  if regions
+    region = pbCurrentRegion
+    return regions[region] if region && regions[region]
+  end
+  # 3. La forma que tuviese
+  return pokemon.form
 end
